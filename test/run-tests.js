@@ -805,6 +805,15 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
       const n = h => (h.match(/class="cl-vt/g) || []).length, h0 = T.htmlClassic(d); T.act(d, { dataset: { pa: "pg", d: "1" } }); const h1 = T.htmlClassic(d); T.act(d, { dataset: { pa: "pg", d: "1" } }); T.htmlClassic(d);
       return [n(h0), n(h1), d.page, h0.includes("cl-pgb"), /repeat\(3,1fr\)/.test(h0), h1.includes("Kachel 6") && !h1.includes("Kachel 5")].join(","); });
     ok("Wertanzeige klassisch: 6 Kacheln je Seite in 3 festen Zeilen, Blättern bleibt in den Grenzen", w === "6,2,1,true,true,true", w); await pm.close(); }
+  console.log("Kacheltitel vollständig, Einstellungen in der Seitenleiste (v0.9.65)");
+  { const pt = await start(b, "Demo");
+    const r = await pt.evaluate(() => { const n = document.querySelector("#grid .card .name"), c = n.closest(".card"), h0 = c.offsetHeight;
+      n.textContent = "Küche Steckdose links neben dem Kühlschrank unter dem Fenster zur Terrasse hinaus";
+      const cs = getComputedStyle(n), lines = Math.round(n.getBoundingClientRect().height / parseFloat(cs.lineHeight));
+      const sels = [...document.querySelectorAll(".startsel select")], ok = sels.filter(x => x.offsetParent).every(x => x.getBoundingClientRect().right <= x.closest(".startsel").parentElement.getBoundingClientRect().right + 0.5);
+      return { clamp: cs.webkitLineClamp, fits: n.scrollHeight <= n.clientHeight + 1 && n.scrollWidth <= n.clientWidth + 1, lines, grew: c.offsetHeight >= h0, n: sels.filter(x => x.offsetParent).length, ok }; });
+    ok("langer Kacheltitel wird nicht abgeschnitten, er bricht über mehr als zwei Zeilen um", r.clamp === "none" && r.fits && r.lines > 2 && r.grew, JSON.stringify(r));
+    ok("Auswahlfelder der Einstellungen bleiben in der Seitenleiste", r.n >= 4 && r.ok, JSON.stringify(r)); await pt.close(); }
   pg = await start(b, "Gast");
   ok("Gast sieht Gruppe-1-Einträge nicht", await pg.locator("#grid .mcard", { hasText: "Garten" }).count() === 0);
   ok("Unterseite Extras sichtbar", await pg.locator("#grid .mcard", { hasText: "Extras" }).count() === 1);

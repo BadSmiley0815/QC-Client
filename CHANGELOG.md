@@ -3,6 +3,11 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.65 – Kacheltitel vollständig, Einstellungen in der Seitenleiste passen
+- **Behoben:** In „Modern“ wurde der Titel einer Kachel nach zwei Zeilen mit „…“ abgeschnitten, auch wenn darunter Platz war. Jetzt bricht er vollständig um; die Kachel wächst bei Bedarf mit.
+- **Behoben:** In der Seitenleiste ragten Auswahlfelder mit langem Text („Ressourcen, Energiefluss“, „Energiefluss“) rechts über den Rand. Sie bleiben jetzt innerhalb der Leiste.
+- Geprüft am nachgebauten HomeServer. Am echten HomeServer noch nicht ausprobiert.
+
 ## 0.9.64 – Energiefluss: Kugeln teilen sich („Verspielt“), Uhr-Symbol grün
 - **Neu:** Der Energiefluss hat zwei Darstellungen, wählbar in den Einstellungen („Energiefluss“) und im System-Menü der klassischen Ansicht, je Gerät gespeichert:
   - **Verspielt** (Vorgabe): Ein Tipp auf einen Kreis mit Zahl teilt ihn in kleine Kugeln – jede mit Wert, Name und eigener Flusslinie zum Haus. Verbraucher, die im Weg stehen, rücken nach außen; ein Tipp auf eine der Kugeln fügt den Kreis wieder zusammen. Am Haus stehen ab zwei Wallboxen bzw. zwei sonstigen Verbrauchern **Sammelkugeln** „Wallboxen“ (rechts) und „Verbraucher“ (links) mit Summe und Anzahl; ein Tipp teilt sie in die einzelnen.

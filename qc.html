@@ -364,7 +364,7 @@ main{padding:20px 24px 70px;min-width:0}
 .ic svg{width:20px;height:20px}
 .ic svg.qci{width:26px;height:26px}
 .card.is-on .ic{background:var(--acc-soft);color:var(--on)}
-.name{font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.name{font-weight:600;line-height:1.2;overflow-wrap:break-word}
 .sub{font-size:12px;color:var(--muted)}
 .ctl{margin-top:auto;display:flex;align-items:center;gap:8px}
 .tog{width:48px;height:28px;border-radius:14px;background:var(--line);position:relative;border:0;cursor:pointer;flex:none}
@@ -402,7 +402,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 .addin-ifr{display:block;width:100%;height:100%;border:0;background:transparent}
 #pbody .addin-ifr{height:460px}
 .cpbtn{margin:0 10px 8px;width:calc(100% - 20px);text-align:left;font-size:12px;color:var(--muted)}
-.startsel select{flex:1;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px}
+.startsel select{flex:1;min-width:0;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px}
 #frame,#plug{margin-top:14px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
 #frame .fbar,#plug .fbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
 #frame .fbar b,#plug .fbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -546,7 +546,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.64";
+const VERSION = "0.9.65";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {
