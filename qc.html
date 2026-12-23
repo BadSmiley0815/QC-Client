@@ -246,7 +246,7 @@ svg.ef{display:block;width:100%;font-variant-numeric:tabular-nums}.ef text:not([
 .ct{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}
 .ctip{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
 .ctip b{flex-basis:100%;font-weight:600}
-.mlist{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:65vh}
+.mlist{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(65vh / var(--zf,1))}
 .mrow{display:flex;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
 .mrow:last-child{border-bottom:0}
 .ma-hold{position:relative;overflow:hidden;border:1px solid var(--err);border-radius:8px;padding:6px 12px;background:transparent;color:var(--err);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;font-size:13px}
@@ -278,7 +278,7 @@ svg.ef{display:block;width:100%;font-variant-numeric:tabular-nums}.ef text:not([
 .cerr span{color:var(--muted)}
 .camtile .cerr{min-height:0;height:100%;overflow:auto}.camtile .cerr b{display:none}
 .carch{position:relative}.camfps{position:absolute;right:8px;top:8px;z-index:1;font-size:12px;font-variant-numeric:tabular-nums;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none}
-.carch img{display:block;width:100%;max-height:70vh;object-fit:contain;background:#000;border-radius:10px}
+.carch img{display:block;width:100%;max-height:calc(70vh / var(--zf,1));object-fit:contain;background:#000;border-radius:10px}
 .chip svg{width:16px;height:16px;vertical-align:middle;display:inline-block}
 .chip.act{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
 /* Wetter (1-3) */
@@ -312,7 +312,10 @@ svg.ef{display:block;width:100%;font-variant-numeric:tabular-nums}.ef text:not([
 .pval u{text-decoration:none;font-size:13px;color:var(--muted);font-weight:400;margin-left:3px}
 
 /* Anmeldung */
-#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+/* v0.9.67 – Größe: Regler im System-Blatt, −100 … +100 % (halbe bis doppelte Größe, 0 % = Standard). --zm setzt das Skript;
+   --zf gilt nur in den vergrößerten Bereichen. „Klassisch“ füllt immer das Fenster und bleibt davon unberührt. */
+#app,#login,#sysdlg,#tdlg,#cpdlg,#dlg{--zf:var(--zm,1);zoom:var(--zf)}
+#login{min-height:calc(100vh / var(--zf,1));display:grid;place-items:center;padding:16px}
 .lbox{width:100%;max-width:400px;padding:8px}
 .lhero{width:92px;height:92px;margin:0 auto 14px;color:var(--muted)}.lhero svg{width:100%;height:100%;display:block}
 .lbox h1{margin:0 0 6px;font-size:34px;font-weight:500;text-align:center}
@@ -336,8 +339,8 @@ svg.ef{display:block;width:100%;font-variant-numeric:tabular-nums}.ef text:not([
 #ldiagbox{margin-top:10px}#ldiag{margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;user-select:text}
 
 /* App */
-#app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
-nav{background:var(--panel);border-right:1px solid var(--line);padding:14px 10px 30px;overflow:auto;position:sticky;top:0;height:100vh}
+#app{display:grid;grid-template-columns:250px 1fr;min-height:calc(100vh / var(--zf,1))}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:14px 10px 30px;overflow:auto;position:sticky;top:0;height:calc(100vh / var(--zf,1))}
 .brand{display:flex;align-items:center;gap:8px;margin:2px 8px 14px}
 .brand b{font-size:15px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
@@ -404,7 +407,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 .mcard .t2{font-size:12px;color:var(--muted)}
 .mcard .cnt{position:absolute;top:10px;right:10px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:600;display:grid;place-items:center;padding:0 6px}
 .mcard.off{opacity:.55;cursor:default}
-#sysdlg{border:0;border-radius:26px;background:var(--panel);color:var(--ink);padding:0;width:min(460px,96vw);max-height:90vh}
+#sysdlg{border:0;border-radius:26px;background:var(--panel);color:var(--ink);padding:0;width:min(460px,calc(96vw / var(--zf,1)));max-height:calc(90vh / var(--zf,1))}
 #sysdlg::backdrop{background:#0008}
 .sysin{padding:18px 16px 16px}
 .sysh{display:flex;align-items:center;justify-content:center;position:relative;min-height:40px;margin-bottom:14px}.sysh b{font-size:20px;font-weight:500}
@@ -416,7 +419,9 @@ input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 .sgrp>:first-child{border-top:0}
 .srow.go::after{content:"\203A";margin-left:auto;color:var(--muted);font-size:20px;line-height:1}
 #sysinfo{text-align:center;margin-top:4px}
-@media (max-width:600px){#sysdlg{margin:auto 0 0;width:100%;max-width:100%;border-radius:26px 26px 0 0}}
+@media (max-width:600px){#sysdlg{margin:auto 0 0;width:calc(100vw / var(--zf,1));max-width:none;border-radius:26px 26px 0 0}}
+.zrow input{flex:1;min-width:0;margin-left:auto;max-width:58%}
+#zm0{flex:none;min-width:4.6em;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:5px 8px;font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
 .cpl{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:13px;color:var(--muted)}
 .cpl input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
 #cpdlg{max-width:460px}
@@ -426,15 +431,15 @@ input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 #frame,#plug{margin-top:14px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
 #frame .fbar,#plug .fbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
 #frame .fbar b,#plug .fbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#fifr{display:block;width:100%;height:calc(100vh - 120px);min-height:120px;border:0;background:#fff}
+#fifr{display:block;width:100%;height:calc(100vh / var(--zf,1) - 120px);min-height:120px;border:0;background:#fff}
 /* Schaltuhr */
 .tbtn{position:absolute;top:9px;right:32px;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px}
 .tbtn svg{width:16px;height:16px}.tbtn.on{color:var(--acc)}
-#tdlg{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:0;width:min(460px,96vw);max-height:90vh}
+#tdlg{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:0;width:min(460px,calc(96vw / var(--zf,1)));max-height:calc(90vh / var(--zf,1))}
 #tdlg::backdrop{background:#0007}
 #tdlg .th{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
 #tdlg .th h3{margin:0;font-size:17px;flex:1;min-width:0}
-#tdlg .tb{padding:12px 18px 18px;overflow:auto;max-height:calc(90vh - 70px)}
+#tdlg .tb{padding:12px 18px 18px;overflow:auto;max-height:calc(90vh / var(--zf,1) - 70px)}
 .tpt{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .tpt .tx{flex:1;min-width:0}.tpt .tx b{display:block;font-weight:600}.tpt .tx span{font-size:12px;color:var(--muted)}
 .tpt button{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:6px 10px;cursor:pointer;font-size:13px}
@@ -443,7 +448,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 .fld{margin-top:12px}.fld>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .fld select,.fld input[type=time]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
 /* Dialog */
-#dlg{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:20px;width:min(340px,92vw)}
+#dlg{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:20px;width:min(340px,calc(92vw / var(--zf,1)))}
 #dlg::backdrop{background:#0007}
 #dlg h3{margin:0 0 6px;font-size:18px}
 #dlg p{margin:0 0 12px;color:var(--muted);font-size:13px}
@@ -464,17 +469,17 @@ input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 input[type=color]{width:34px;height:30px;border:0;background:none;padding:0;flex:none}
 #log{font:11px ui-monospace,Consolas,monospace;white-space:pre;max-height:300px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:16px}
 
-@media (max-width:760px){
-  #app{grid-template-columns:1fr}
-  nav{position:fixed;inset:0 25% 0 0;z-index:5;transform:translateX(-100%);transition:.2s;height:100%}
-  nav.open{transform:none;box-shadow:0 0 40px #0006}
-  main{padding:12px 16px 70px}
-  #app.navoff nav{display:block}
-  .grid{grid-template-columns:1fr 1fr;gap:10px}
-  .top h2{font-size:20px}
-  .fav{opacity:.6}
-}
-@media (max-width:440px){.grid{grid-template-columns:1fr}.card.wide{grid-column:span 1}}
+/* Schmal (Handy): bis v0.9.66 Media-Queries bei 760 und 440 px. Seit v0.9.67 setzt das Skript die Klassen „nar“ und „one“
+   aus Fensterbreite geteilt durch die eingestellte Größe – vergrößert wird die Aufteilung also früher einspaltig. */
+html.nar #app{grid-template-columns:1fr}
+html.nar nav{position:fixed;inset:0 25% 0 0;z-index:5;transform:translateX(-100%);transition:.2s;height:100%}
+html.nar nav.open{transform:none;box-shadow:0 0 40px #0006}
+html.nar main{padding:12px 16px 70px}
+html.nar #app.navoff nav{display:block}
+html.nar .grid{grid-template-columns:1fr 1fr;gap:10px}
+html.nar .top h2{font-size:20px}
+html.nar .fav{opacity:.6}
+html.one .grid{grid-template-columns:1fr}html.one .card.wide{grid-column:span 1}
 </style>
 </head>
 <body>
@@ -572,7 +577,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.66";
+const VERSION = "0.9.67";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {
@@ -580,6 +585,23 @@ const store = {
   set(k, v) { try { localStorage.setItem("hsc." + k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem("hsc." + k); } catch (e) {} }
 };
+/* v0.9.67 – Größe der Darstellung: −100 … +100 % in Zehnerschritten, Faktor 2^(p/100), also halbe bis doppelte Größe.
+   Gilt für Anmeldung, Ansicht „Modern“ und die Dialoge (CSS zoom über --zm); gemerkt je Gerät. */
+let ZM_P = 0, ZM = 1;
+/* Ältere Browser (vor Chromium 128) melden getBoundingClientRect unter zoom in unvergrößerten Einheiten – dann umrechnen. */
+const ZOLD = (() => { try { const d = document.createElement("div"); d.style.cssText = "position:absolute;left:0;top:0;width:10px;height:1px;zoom:2;visibility:hidden";
+  document.documentElement.appendChild(d); const w = d.getBoundingClientRect().width; d.remove(); return w < 15; } catch (e) { return false; } })();
+const zbox = el => { const r = el.getBoundingClientRect(); if (!ZOLD || ZM === 1 || !el.closest("#app")) return r; return { left: r.left * ZM, top: r.top * ZM, width: r.width * ZM, height: r.height * ZM, right: r.right * ZM, bottom: r.bottom * ZM }; };
+function zmLayout() { const w = window.innerWidth / ZM, c = document.documentElement.classList; c.toggle("nar", w <= 760); c.toggle("one", w <= 440); }
+function zmSet(p, save) {
+  p = Math.max(-100, Math.min(100, Math.round((+p || 0) / 10) * 10)); ZM_P = p; ZM = Math.pow(2, p / 100);
+  if (p) document.documentElement.style.setProperty("--zm", ZM.toFixed(4)); else document.documentElement.style.removeProperty("--zm");
+  zmLayout();
+  if (save) { store.set("zoom", p); window.dispatchEvent(new Event("resize")); }
+}
+const zmTxt = p => (p > 0 ? "+" : p < 0 ? "\u2212" : "") + Math.abs(p) + " %";
+window.addEventListener("resize", zmLayout);
+zmSet(store.get("zoom", 0));
 
 /* ---------------- Icons (eigene Zeichnungen) ---------------- */
 const P = {
@@ -1522,7 +1544,7 @@ $("fifr").addEventListener("load", () => {
     const fit = () => { if (busy || gen !== frameGen) return; busy = true;
       // Mindesthöhe = sichtbarer Bildschirm unter der Titelleiste. App-Seiten wie Grundriss oder Szenen-Seite richten sich
       // nach der Fensterhöhe (100vh) und würden beim Messen sonst auf wenige Pixel schrumpfen.
-      const minH = Math.max(320, window.innerHeight - (f.parentElement.querySelector(".fbar")?.offsetHeight || 50) - 8);
+      const minH = Math.max(320, window.innerHeight / ZM - (f.parentElement.querySelector(".fbar")?.offsetHeight || 50) - 8);
       const keep = window.scrollY; f.style.height = minH + "px";                              // erst Bildschirmhöhe, dann Inhalt messen
       // Inhaltshöhe = unterste Kante aller Elemente (fängt auch absolut positionierte Visu-Seiten wie die HS-Visu ab)
       let h = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight);
@@ -2189,7 +2211,7 @@ function chartHover(e) {
   const svgEl = e.target.closest && e.target.closest("svg[data-chart]"), d = PLUG.data;
   let h = null;
   if (svgEl && e.type !== "mouseleave") {
-    const rg = CHART_RANGES.find(r => r.k === d.cur), bx = svgEl.getBoundingClientRect(), cx = (e.touches ? e.touches[0].clientX : e.clientX) - bx.left;
+    const rg = CHART_RANGES.find(r => r.k === d.cur), bx = zbox(svgEl), cx = (e.touches ? e.touches[0].clientX : e.clientX) - bx.left;
     if (svgEl.dataset.chart === "cl") {                                        // klassisch: Zeichenfläche 14 … 545 von 680 (Ansicht skaliert)
       const f = (cx / bx.width * 680 - 14) / (545 - 14); h = f < 0 || f > 1 ? null : Math.min(rg.count - 1, Math.max(0, Math.floor(f * rg.count)));
     } else { const L = 44, R = 10, pw = bx.width - L - R, px = cx - L;
@@ -2310,7 +2332,7 @@ PLUGIN_TYPES["1-16"] = {
 function barHover(e) {
   const H = hostOfEl(e.target); if (!H || !H.plug || !/^(1-16|50-1)$/.test(H.plug.cls) || !H.plug.data || !H.plug.data.vals || H.plug.data.open === null) return; PLUG = H.plug;
   const sv = e.target.closest && e.target.closest("svg[data-bars]"), d = PLUG.data; let h = null;
-  if (sv && e.type !== "mouseleave") { const bx = sv.getBoundingClientRect(), L = 52, pw = bx.width - L - 8, n = Math.max(...d.vals.map(v => v.length));
+  if (sv && e.type !== "mouseleave") { const bx = zbox(sv), L = 52, pw = bx.width - L - 8, n = Math.max(...d.vals.map(v => v.length));
     const px = (e.touches ? e.touches[0].clientX : e.clientX) - bx.left - L; h = px < 0 || px > pw ? null : Math.min(n - 1, Math.floor(px / pw * n)); }
   if (h !== d.hover) { d.hover = h; renderHost(H); }
 }
@@ -3165,7 +3187,8 @@ function buildNav() {
   let sy = `<div class="sgrp"><label class="startsel">Startseite <select id="startsel"><option value="m" ${st === "m" ? "selected" : ""}>Menü</option>
     <option value="fav" ${st === "fav" ? "selected" : ""}>Favoriten</option><option value="last" ${st === "last" ? "selected" : ""}>zuletzt geöffnet</option></select></label>
     <label class="startsel">Ansicht <select id="uisel"><option value="modern">Modern</option><option value="classic" ${CLASSIC ? "selected" : ""}>Klassisch (QuadClient)</option></select></label>
-    <label class="startsel">Stil Klassisch <select id="clstylesel"><option value="modern">Modern</option><option value="gira" ${CLSTYLE === "gira" ? "selected" : ""}>Gira</option></select></label>`;
+    <label class="startsel">Stil Klassisch <select id="clstylesel"><option value="modern">Modern</option><option value="gira" ${CLSTYLE === "gira" ? "selected" : ""}>Gira</option></select></label>
+    <label class="startsel zrow">Größe <input type="range" id="zmsel" min="-100" max="100" step="10" value="${ZM_P}" aria-label="Größe der Darstellung in Prozent"><button type="button" id="zm0" title="Zurück auf Standard (0 %)">${zmTxt(ZM_P)}</button></label>`;
   sy += `</div><div class="sgrp"><label class="startsel">Gira-Addins <select id="addinsel"><option value="0">aus</option><option value="1" ${ADDINS_ON ? "selected" : ""}>ein (Versuch: Wetter)</option></select></label>`;
   sy += `<label class="startsel">Werte (Ressourcen, Energiefluss) <select id="reszsel"><option value="0">echte Werte</option><option value="1" ${RES_DEMO ? "selected" : ""}>Zufallswerte (Test, alle 5 s)</option></select></label>`;
   sy += `<label class="startsel">Energiefluss <select id="efartsel"><option value="spiel">Verspielt (Kugeln teilen sich)</option><option value="tech" ${EF_ART === "tech" ? "selected" : ""}>Technisch (Feld mit Einzelwerten)</option></select></label>`;
@@ -3183,6 +3206,10 @@ function buildNav() {
   $("nav").innerHTML = h;
   $("sysbody").innerHTML = sy; $("sysinfo").textContent = "HS Client v" + VERSION + " · " + cfg.host;   // v0.9.66: Einstellungen im System-Blatt statt in der Seitenleiste
   $("startsel").onchange = e => store.set("start", e.target.value);
+  // v0.9.67: Größe – beim Ziehen nur die Zahl, angewandt wird beim Loslassen (sonst wandert der Regler unter dem Finger weg)
+  $("zmsel").oninput = e => { $("zm0").textContent = zmTxt(+e.target.value); };
+  $("zmsel").onchange = e => { zmSet(e.target.value, true); $("zm0").textContent = zmTxt(ZM_P); };
+  $("zm0").onclick = e => { e.preventDefault(); zmSet(0, true); $("zmsel").value = 0; $("zm0").textContent = zmTxt(0); };
   $("cpbtn").onclick = camProxyDlg;
   $("addinsel").onchange = e => addinSwitch(e.target.value === "1");
   $("reszsel").onchange = e => resDemo(e.target.value === "1");
@@ -3899,7 +3926,7 @@ $("clcardx").onclick = () => $("clcard").close();
 window.addEventListener("resize", () => { if (CLASSIC && !$("classic").classList.contains("hidden") && clScale()) clRender(); });
 $("bnow").onclick = connectNow;
 /* ☰: am Handy klappt die Seitenleiste auf, am großen Bildschirm wird sie aus-/eingeblendet (wird gemerkt) */
-const navMobile = () => window.matchMedia("(max-width:760px)").matches;
+const navMobile = () => document.documentElement.classList.contains("nar");   // v0.9.67: folgt der eingestellten Größe
 if (store.get("navoff", false)) $("app").classList.add("navoff");
 $("menubtn").onclick = () => {
   if (navMobile()) { $("nav").classList.toggle("open"); return; }

@@ -3,6 +3,11 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.67 – Größe einstellbar
+- **Neu:** Regler „Größe“ im Blatt „System“: −100 … +100 % in Zehnerschritten, 0 % ist die bisherige Größe. −100 % zeigt alles halb so groß, +100 % doppelt so groß (dazwischen gleichmäßig, +50 % ist rund 1,4-fach). Gedacht fürs Handy, wo Menüs und Knöpfe sonst fein ausfallen. Ein Tipp auf die Zahl stellt auf 0 % zurück; die Einstellung wird je Gerät gemerkt.
+- **Geändert:** Die Größe gilt für Anmeldung, Ansicht „Modern“ und die Dialoge. Die Aufteilung richtet sich nach der vergrößerten Breite: Vergrößert wird die Kachelliste früher einspaltig, die Seitenleiste früher zum Aufklappen. „Klassisch“ füllt weiterhin das Fenster und ändert sich nicht.
+- Geprüft am nachgebauten HomeServer im Browser (Chromium), auch in Handy-Breite. Am echten HomeServer und auf einem echten Handy noch nicht ausprobiert. Für ältere Android-WebViews (vor Chromium 128) rechnet der Client die Position des Fadenkreuzes in Diagrammen um – das ist ungeprüft.
+
 ## 0.9.66 – Neue Gestaltung: neutrales Grau mit Grün, Anmeldung, System-Blatt
 - **Neu:** Ansicht „Modern“ in neutralen Grautönen mit grünem Akzent statt Orange, hell und dunkel; Kacheln, Felder und Knöpfe sind runder. Angelehnt an Giras neue Smart-Home-App, mit eigenen Symbolen und der Systemschrift. „Klassisch“ bleibt wie der QuadClient.
 - **Neu:** Anmeldung als Willkommen-Seite: Felder lassen sich mit einem Tipp leeren, das Passwort lässt sich anzeigen und wieder verbergen, die Version steht unten links.
