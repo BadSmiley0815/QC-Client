@@ -3,6 +3,12 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.68 – Energiefluss am Handy im Hochformat
+- **Verbessert:** Auf schmalen Anzeigen (Handy, unter 500 px) zeichnet der Energiefluss (180-1 und 99-3) im Hochformat: PV oben, Speicher und Netz in der Mitte, Haus unten. Kreise und Schrift sind dadurch rund 1,7-mal so groß wie bisher, die Plugin-Seite der klassischen Ansicht ist deutlich besser gefüllt. Verbraucher am Haus stehen je drei links und rechts, weitere in Reihen darunter; die Kennzahlen stehen in zwei Spalten. Breite Anzeigen bleiben im Querformat wie bisher.
+- **Korrigiert:** Lange Plugin-Titel in der Auswahlzeile der Handy-Plugin-Seite wurden ohne Auslassungspunkte abgeschnitten. Sie werden jetzt kleiner gesetzt und notfalls mit „…“ gekürzt.
+- **Verbessert:** Bei einem Plugin, das der Client noch nicht kann, steht in der klassischen Ansicht jetzt der Plugin-Typ dabei.
+- Geprüft am nachgebauten HomeServer im Browser (Chromium) in Handy-Breite, „Modern“ und „Klassisch“, verspielt und technisch, mit Zufallswerten. Am echten HomeServer und auf einem echten Handy noch nicht ausprobiert.
+
 ## 0.9.67 – Größe einstellbar
 - **Neu:** Regler „Größe“ im Blatt „System“: −100 … +100 % in Zehnerschritten, 0 % ist die bisherige Größe. −100 % zeigt alles halb so groß, +100 % doppelt so groß (dazwischen gleichmäßig, +50 % ist rund 1,4-fach). Gedacht fürs Handy, wo Menüs und Knöpfe sonst fein ausfallen. Ein Tipp auf die Zahl stellt auf 0 % zurück; die Einstellung wird je Gerät gemerkt.
 - **Geändert:** Die Größe gilt für Anmeldung, Ansicht „Modern“ und die Dialoge. Die Aufteilung richtet sich nach der vergrößerten Breite: Vergrößert wird die Kachelliste früher einspaltig, die Seitenleiste früher zum Aufklappen. „Klassisch“ füllt weiterhin das Fenster und ändert sich nicht.
