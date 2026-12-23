@@ -9,15 +9,15 @@
 <title>HS Client</title>
 <style>
 :root{color-scheme:light;
-  --bg:#f3f4f2;--panel:#fff;--ink:#1d2320;--muted:#6b736f;--line:#e2e5e1;
-  --acc:#e0802c;--acc-soft:#fbeadb;--on:#e9a52d;--ok:#2f8a4f;--err:#c0392b;--cool:#3f7fbf;--r:14px;
+  --bg:#f2f2f2;--panel:#fff;--ink:#1c1c1c;--muted:#6a6a6a;--line:#e2e2e2;
+  --acc:#4f7a00;--acc-soft:#e7f0d2;--acc-ink:#fff;--on:#e9a52d;--ok:#2f8a4f;--err:#c0392b;--cool:#3f7fbf;--r:20px;
   --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;
-  --bg:#121514;--panel:#1c201e;--ink:#e9ece9;--muted:#9aa29d;--line:#2b302d;
-  --acc:#f0954a;--acc-soft:#3a2a1d;--on:#f2b33d;--ok:#5cc07c;--err:#ff6b5b;--cool:#6aa5df}}
-:root[data-theme="dark"]{color-scheme:dark;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--bg:#121514;--panel:#1c201e;--ink:#e9ece9;--muted:#9aa29d;--line:#2b302d;
-  --acc:#f0954a;--acc-soft:#3a2a1d;--on:#f2b33d;--ok:#5cc07c;--err:#ff6b5b;--cool:#6aa5df}
+  --bg:#161616;--panel:#212121;--ink:#e6e6e6;--muted:#9c9c9c;--line:#333;
+  --acc:#8ab800;--acc-soft:#2a3410;--acc-ink:#131a00;--on:#f2b33d;--ok:#5cc07c;--err:#ff6b5b;--cool:#6aa5df}}
+:root[data-theme="dark"]{color-scheme:dark;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--bg:#161616;--panel:#212121;--ink:#e6e6e6;--muted:#9c9c9c;--line:#333;
+  --acc:#8ab800;--acc-soft:#2a3410;--acc-ink:#131a00;--on:#f2b33d;--ok:#5cc07c;--err:#ff6b5b;--cool:#6aa5df}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button{font:inherit;color:inherit}
@@ -313,14 +313,23 @@ svg.ef{display:block;width:100%;font-variant-numeric:tabular-nums}.ef text:not([
 
 /* Anmeldung */
 #login{min-height:100vh;display:grid;place-items:center;padding:16px}
-.lbox{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
-.lbox h1{margin:0 0 4px;font-size:22px}
-.lbox p{margin:0 0 16px;color:var(--muted)}
-.lbox label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
-.lbox input[type=text],.lbox input[type=password]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.lbox{width:100%;max-width:400px;padding:8px}
+.lhero{width:92px;height:92px;margin:0 auto 14px;color:var(--muted)}.lhero svg{width:100%;height:100%;display:block}
+.lbox h1{margin:0 0 6px;font-size:34px;font-weight:500;text-align:center}
+.lbox p{margin:0 0 20px;color:var(--muted);text-align:center}.lbox a{color:var(--acc)}
+.lbox label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+.lfld{display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:0 6px 0 6px}
+.lfld:focus-within{border-color:var(--acc)}
+.lfld input{flex:1;min-width:0;padding:12px 10px;border:0;background:none;color:var(--ink);font:inherit;outline:0}
+.lx{border:0;background:none;color:var(--muted);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none;padding:0}.lx svg{width:18px;height:18px}
+.lx:focus-visible{outline:2px solid var(--acc)}
+.lfld input:placeholder-shown~.lx[data-clr]{visibility:hidden}
+#leye[aria-pressed=true]{color:var(--acc)}
+.lver{position:fixed;left:10px;bottom:10px;font-size:12px;padding:3px 9px;border-radius:8px;background:var(--acc-soft);color:var(--acc)}
 .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
-.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
-.btn.wide{width:100%;margin-top:16px}
+.btn{border:0;border-radius:24px;padding:11px 18px;background:var(--acc);color:var(--acc-ink);font-weight:600;cursor:pointer}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.wide{width:100%;margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px}
 .btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 .msg{margin-top:12px;font-size:13px;min-height:1em}
 .msg.err{color:var(--err)}
@@ -345,12 +354,12 @@ main{padding:20px 24px 70px;min-width:0}
 .tools{margin-left:auto;display:flex;gap:6px}
 .chip{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:6px 12px;font-size:13px;cursor:pointer}
 .chip.on{border-color:var(--acc);color:var(--acc)}
-.menubtn{display:inline-block}
+.menubtn{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%}
 #app.navoff{grid-template-columns:1fr}
 #app.navoff nav{display:none}
 .banner{background:var(--acc-soft);color:var(--ink);border-radius:10px;padding:9px 12px;margin-bottom:14px;font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .banner #btxt{flex:1;min-width:12em}
-.banner #bnow{font:inherit;font-weight:600;border:0;border-radius:8px;padding:6px 12px;background:var(--acc);color:#fff;cursor:pointer}
+.banner #bnow{font:inherit;font-weight:600;border:0;border-radius:16px;padding:6px 14px;background:var(--acc);color:var(--acc-ink);cursor:pointer}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .sect{margin:6px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .empty{color:var(--muted);padding:30px 0}
@@ -360,10 +369,10 @@ main{padding:20px 24px 70px;min-width:0}
 .card.wide{grid-column:span 2}
 .head{display:flex;gap:10px;align-items:center;min-width:0}
 .card:has(.tbtn) .head{padding-right:48px}.card .head{padding-right:22px}
-.ic{width:36px;height:36px;border-radius:10px;background:var(--bg);display:grid;place-items:center;flex:none;color:var(--muted)}
+.ic{width:38px;height:38px;border-radius:50%;background:var(--bg);display:grid;place-items:center;flex:none;color:var(--muted)}
 .ic svg{width:20px;height:20px}
 .ic svg.qci{width:26px;height:26px}
-.card.is-on .ic{background:var(--acc-soft);color:var(--on)}
+.card.is-on .ic{background:var(--acc-soft);background:color-mix(in srgb,var(--on) 20%,transparent);color:var(--on)}
 .name{font-weight:600;line-height:1.2;overflow-wrap:break-word}
 .sub{font-size:12px;color:var(--muted)}
 .ctl{margin-top:auto;display:flex;align-items:center;gap:8px}
@@ -393,16 +402,27 @@ input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 .mcard{cursor:pointer;min-height:0;text-align:left;font:inherit;color:inherit}
 .mcard:hover{border-color:var(--acc)}
 .mcard .t2{font-size:12px;color:var(--muted)}
-.mcard .cnt{position:absolute;top:10px;right:10px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;padding:0 6px}
+.mcard .cnt{position:absolute;top:10px;right:10px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:600;display:grid;place-items:center;padding:0 6px}
 .mcard.off{opacity:.55;cursor:default}
-.startsel{margin:0 10px 8px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+#sysdlg{border:0;border-radius:26px;background:var(--panel);color:var(--ink);padding:0;width:min(460px,96vw);max-height:90vh}
+#sysdlg::backdrop{background:#0008}
+.sysin{padding:18px 16px 16px}
+.sysh{display:flex;align-items:center;justify-content:center;position:relative;min-height:40px;margin-bottom:14px}.sysh b{font-size:20px;font-weight:500}
+.rbtn{border:0;background:var(--bg);color:var(--ink);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}.rbtn svg{width:20px;height:20px}
+.sysh .rbtn{position:absolute;right:0;top:0}
+.tools .rbtn{background:var(--panel);border:1px solid var(--line)}
+.sgrp{background:var(--bg);border-radius:18px;overflow:hidden;margin-bottom:12px}
+.startsel,.srow{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;border-top:1px solid var(--line);background:none;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+.sgrp>:first-child{border-top:0}
+.srow.go::after{content:"\203A";margin-left:auto;color:var(--muted);font-size:20px;line-height:1}
+#sysinfo{text-align:center;margin-top:4px}
+@media (max-width:600px){#sysdlg{margin:auto 0 0;width:100%;max-width:100%;border-radius:26px 26px 0 0}}
 .cpl{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:13px;color:var(--muted)}
 .cpl input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
 #cpdlg{max-width:460px}
 .addin-ifr{display:block;width:100%;height:100%;border:0;background:transparent}
 #pbody .addin-ifr{height:460px}
-.cpbtn{margin:0 10px 8px;width:calc(100% - 20px);text-align:left;font-size:12px;color:var(--muted)}
-.startsel select{flex:1;min-width:0;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px}
+.startsel select{margin-left:auto;min-width:0;max-width:60%;border:0;background:none;color:var(--muted);font:inherit;text-align:right;text-align-last:right;padding:2px 0;cursor:pointer}
 #frame,#plug{margin-top:14px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
 #frame .fbar,#plug .fbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
 #frame .fbar b,#plug .fbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -461,23 +481,25 @@ input[type=color]{width:34px;height:30px;border:0;background:none;padding:0;flex
 
 <section id="login">
   <div class="lbox">
-    <h1>HS Client</h1>
-    <p>Verbindet sich mit deinem Gira HomeServer und lädt die vorhandene QuadClient-Visu.</p>
+    <div class="lhero" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg></div>
+    <h1>Willkommen</h1>
+    <p>HS Client verbindet sich mit deinem Gira HomeServer und lädt die vorhandene QuadClient-Visu.</p>
     <form id="lform" autocomplete="on">
       <label for="lhost">HomeServer (IP oder Name)</label>
-      <input id="lhost" type="text" autocomplete="url" required>
+      <div class="lfld"><input id="lhost" type="text" autocomplete="url" placeholder=" " required><button type="button" class="lx" data-clr="lhost" aria-label="HomeServer leeren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <label for="luser">Benutzer</label>
-      <input id="luser" type="text" autocomplete="username" required>
+      <div class="lfld"><input id="luser" type="text" autocomplete="username" placeholder=" " required><button type="button" class="lx" data-clr="luser" aria-label="Benutzer leeren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <label for="lpass">Passwort</label>
-      <input id="lpass" type="password" autocomplete="current-password">
+      <div class="lfld"><input id="lpass" type="password" autocomplete="current-password" placeholder=" "><button type="button" class="lx" data-clr="lpass" aria-label="Passwort leeren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button type="button" class="lx" id="leye" aria-label="Passwort zeigen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button></div>
       <div class="chk"><input type="checkbox" id="lremember"><label for="lremember" style="margin:0">Passwort auf diesem Gerät merken</label></div>
-      <button class="btn wide" type="submit">Verbinden</button>
+      <button class="btn wide" type="submit">Verbinden <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       <div class="msg" id="lmsg"></div>
       <div id="ldiagbox" class="hidden"><pre id="ldiag"></pre><button class="btn" type="button" id="ldcopy">Diagnose kopieren</button>
         <div class="note" style="margin-top:6px">Für eine Rückfrage: diesen Text mitschicken. Er enthält weder Adresse noch Benutzername oder Passwort.</div></div>
       <div class="note" style="margin-top:8px">Beim ersten Mal ggf. <a id="lcert" target="_blank" rel="noopener">die HS-Adresse öffnen</a> und die Zertifikatswarnung bestätigen.</div>
     </form>
   </div>
+  <div class="lver" id="lver"></div>
 </section>
 
 <section id="classic" class="hidden"><div id="clstage">
@@ -498,9 +520,7 @@ input[type=color]{width:34px;height:30px;border:0;background:none;padding:0;flex
       <button class="chip menubtn" id="menubtn" title="Seitenleiste ein-/ausblenden">☰</button>
       <h2 id="title"></h2><span class="crumb" id="crumb"></span>
       <div class="tools">
-        <button class="chip" id="logbtn" title="Protokoll">Log</button>
-        <button class="chip" id="logcopy" title="Protokoll in die Zwischenablage kopieren">Log kopieren</button>
-        <button class="chip" id="logout">Abmelden</button>
+        <button class="rbtn" id="sysbtn" type="button" title="System" aria-label="System"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h8M16 17h4"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="17" r="2"/></svg></button>
       </div>
     </div>
     <div id="banner" class="banner hidden"><span id="btxt"></span><button id="bnow" type="button" class="hidden">Jetzt verbinden</button></div>
@@ -512,6 +532,12 @@ input[type=color]{width:34px;height:30px;border:0;background:none;padding:0;flex
   </main>
 </section>
 
+<dialog id="sysdlg" aria-label="System"><div class="sysin">
+  <div class="sysh"><b>System</b><button class="rbtn" id="sysx" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="sysbody"></div>
+  <div class="sgrp"><button class="srow go" id="logbtn" type="button">Protokoll anzeigen</button><button class="srow" id="logcopy" type="button">Protokoll kopieren</button><button class="srow" id="logout" type="button">Abmelden</button></div>
+  <div class="note" id="sysinfo"></div>
+</div></dialog>
 <dialog id="tdlg"><div class="th"><h3 id="ttitle"></h3><button class="tog" id="tactive" aria-label="Zeitschaltuhr aktiv"></button><button class="chip" id="tclose">Schließen</button></div><div class="tb" id="tbody"></div></dialog>
 <dialog id="cpdlg"><form method="dialog" id="cpform">
   <h3>Kamera-Proxy (Baustein 14783)</h3>
@@ -546,7 +572,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.65";
+const VERSION = "0.9.66";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {
@@ -3136,17 +3162,17 @@ function count(items) { return items.filter(i => P_.els[i.ref] && P_.els[i.ref].
 function buildNav() {
   let h = `<div class="brand"><span class="dot ${state === "on" ? "on" : ""}"></span><b>${esc(cfg.host)}</b><span class="note" style="margin-left:auto">v${VERSION}</span></div>`;
   const st = store.get("start", "m");
-  h += `<label class="startsel">Startseite <select id="startsel"><option value="m" ${st === "m" ? "selected" : ""}>Menü</option>
+  let sy = `<div class="sgrp"><label class="startsel">Startseite <select id="startsel"><option value="m" ${st === "m" ? "selected" : ""}>Menü</option>
     <option value="fav" ${st === "fav" ? "selected" : ""}>Favoriten</option><option value="last" ${st === "last" ? "selected" : ""}>zuletzt geöffnet</option></select></label>
     <label class="startsel">Ansicht <select id="uisel"><option value="modern">Modern</option><option value="classic" ${CLASSIC ? "selected" : ""}>Klassisch (QuadClient)</option></select></label>
     <label class="startsel">Stil Klassisch <select id="clstylesel"><option value="modern">Modern</option><option value="gira" ${CLSTYLE === "gira" ? "selected" : ""}>Gira</option></select></label>`;
-  h += `<label class="startsel">Gira-Addins <select id="addinsel"><option value="0">aus</option><option value="1" ${ADDINS_ON ? "selected" : ""}>ein (Versuch: Wetter)</option></select></label>`;
-  h += `<label class="startsel">Ressourcen, Energiefluss <select id="reszsel"><option value="0">echte Werte</option><option value="1" ${RES_DEMO ? "selected" : ""}>Zufallswerte (Test, alle 5 s)</option></select></label>`;
-  h += `<label class="startsel">Energiefluss <select id="efartsel"><option value="spiel">Verspielt (Kugeln teilen sich)</option><option value="tech" ${EF_ART === "tech" ? "selected" : ""}>Technisch (Feld mit Einzelwerten)</option></select></label>`;
+  sy += `</div><div class="sgrp"><label class="startsel">Gira-Addins <select id="addinsel"><option value="0">aus</option><option value="1" ${ADDINS_ON ? "selected" : ""}>ein (Versuch: Wetter)</option></select></label>`;
+  sy += `<label class="startsel">Werte (Ressourcen, Energiefluss) <select id="reszsel"><option value="0">echte Werte</option><option value="1" ${RES_DEMO ? "selected" : ""}>Zufallswerte (Test, alle 5 s)</option></select></label>`;
+  sy += `<label class="startsel">Energiefluss <select id="efartsel"><option value="spiel">Verspielt (Kugeln teilen sich)</option><option value="tech" ${EF_ART === "tech" ? "selected" : ""}>Technisch (Feld mit Einzelwerten)</option></select></label>`;
   { const sb = document.querySelector('#cl-sys [data-sysa="efart"]'); if (sb) sb.textContent = "Energiefluss: " + (EF_ART === "tech" ? "technisch" : "verspielt"); }
   $("cl-ver").textContent = "QC-Client v" + VERSION;                                   // v0.9.47: Version auch im System-Menü der klassischen Ansicht
   { const cp = store.get("camproxy", null), sb = document.querySelector('#cl-sys [data-sysa="camproxy"]'); if (sb) sb.textContent = "Kamera-Proxy: " + (cp && cp.url ? "eingerichtet" : "aus");
-    h += `<button class="cpbtn" id="cpbtn" type="button">Kamera-Proxy: ${cp && cp.url ? "eingerichtet" : "aus"}</button>`; }
+    sy += `</div><div class="sgrp"><button class="srow go" id="cpbtn" type="button">Kamera-Proxy: ${cp && cp.url ? "eingerichtet" : "aus"}</button></div>`; }
   if (P_.menu && P_.menu.length) h += `<button data-v="m:0">Menü<span></span></button>`;
   h += `<button data-v="fav">Favoriten<span>${favs.size}</span></button>`;
   for (const f of P_.floors) {
@@ -3155,13 +3181,14 @@ function buildNav() {
   }
   if (P_.trades.length) { h += `<div class="fl">Gewerke</div>`; for (const t of P_.trades) h += `<button data-v="t:${t.id}">${esc(t.name)}<span>${count(t.items)}</span></button>`; }
   $("nav").innerHTML = h;
+  $("sysbody").innerHTML = sy; $("sysinfo").textContent = "HS Client v" + VERSION + " · " + cfg.host;   // v0.9.66: Einstellungen im System-Blatt statt in der Seitenleiste
   $("startsel").onchange = e => store.set("start", e.target.value);
   $("cpbtn").onclick = camProxyDlg;
   $("addinsel").onchange = e => addinSwitch(e.target.value === "1");
   $("reszsel").onchange = e => resDemo(e.target.value === "1");
   $("efartsel").onchange = e => efSetArt(e.target.value);
   $("clstylesel").onchange = e => clSetStyle(e.target.value);
-  $("uisel").onchange = e => clSetUi(e.target.value);
+  $("uisel").onchange = e => { $("sysdlg").close(); clSetUi(e.target.value); };
 }
 function viewData(v) {
   if (v === "fav") return { title: "Favoriten", crumb: "", items: [...favs].map(ref => ({ ref })) };
@@ -3888,12 +3915,19 @@ $("logcopy").onclick = async () => {
   const b = $("logcopy"), old = b.textContent;
   b.textContent = ok ? "Kopiert ✓" : "Kopieren fehlgeschlagen"; setTimeout(() => b.textContent = old, 1800);
 };
-$("logbtn").onclick = () => { $("log").classList.toggle("hidden"); $("logbtn").classList.toggle("on"); };
+$("logbtn").onclick = () => { const off = $("log").classList.toggle("hidden"); $("logbtn").textContent = off ? "Protokoll anzeigen" : "Protokoll ausblenden"; };
+$("sysbtn").onclick = () => $("sysdlg").showModal();                                           // v0.9.66: System-Blatt
+$("sysx").onclick = () => $("sysdlg").close();
+$("sysdlg").addEventListener("click", e => { if (e.target === $("sysdlg") || e.target.closest("#logbtn,#logout,#cpbtn")) $("sysdlg").close(); });
+const eyeSet = on => { $("lpass").type = on ? "text" : "password"; $("leye").setAttribute("aria-pressed", on); $("leye").setAttribute("aria-label", on ? "Passwort verbergen" : "Passwort zeigen"); };
+$("leye").onclick = () => eyeSet($("lpass").type === "password");
+$("lform").addEventListener("submit", () => eyeSet(false));
+document.querySelectorAll("#login [data-clr]").forEach(b => b.onclick = () => { const i = $(b.dataset.clr); i.value = ""; i.dispatchEvent(new Event("input")); i.focus(); });
 $("logout").onclick = () => {
   if (ws) { ws.onclose = null; ws.close(); }
   clearTimeout(retryTimer); clearInterval(kaTimer); clearInterval(tickTimer);
   cfg.pass = ""; store.set("login", { host: cfg.host, user: cfg.user });
-  $("lpass").value = ""; $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("lmsg").textContent = "";
+  $("lpass").value = ""; eyeSet(false); $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("lmsg").textContent = "";
 };
 $("ldcopy").onclick = async () => { const t = $("ldiag").textContent, b = $("ldcopy");
   try { await navigator.clipboard.writeText(t); b.textContent = "Kopiert"; }
@@ -3916,7 +3950,7 @@ document.addEventListener("visibilitychange", () => {   // nach Standby sofort n
 /* ---------------- Start ---------------- */
 (function init() {
   const def = location.protocol === "https:" && location.hostname ? location.hostname : "";
-  $("lhost").value = cfg.host || def; $("luser").value = cfg.user || "";
+  $("lver").textContent = "v" + VERSION; $("lhost").value = cfg.host || def; $("luser").value = cfg.user || "";
   $("lcert").href = "https://" + ($("lhost").value || location.hostname || "homeserver") + "/";
   if (cfg.pass) { $("lpass").value = cfg.pass; $("lremember").checked = true; $("lform").requestSubmit(); }
 })();

@@ -3,6 +3,13 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.66 – Neue Gestaltung: neutrales Grau mit Grün, Anmeldung, System-Blatt
+- **Neu:** Ansicht „Modern“ in neutralen Grautönen mit grünem Akzent statt Orange, hell und dunkel; Kacheln, Felder und Knöpfe sind runder. Angelehnt an Giras neue Smart-Home-App, mit eigenen Symbolen und der Systemschrift. „Klassisch“ bleibt wie der QuadClient.
+- **Neu:** Anmeldung als Willkommen-Seite: Felder lassen sich mit einem Tipp leeren, das Passwort lässt sich anzeigen und wieder verbergen, die Version steht unten links.
+- **Geändert:** Die Einstellungen (Startseite, Ansicht, Stil, Addins, Werte, Energiefluss, Kamera-Proxy) stehen nicht mehr in der Seitenleiste, sondern im Blatt „System“, das der Knopf oben rechts öffnet – am Handy von unten. Protokoll anzeigen, Protokoll kopieren und Abmelden sind dorthin umgezogen.
+- Nicht übernommen: „HomeServer suchen“, Fernzugriff und mehrere Profile.
+- Geprüft am nachgebauten HomeServer. Am echten HomeServer noch nicht ausprobiert.
+
 ## 0.9.65 – Kacheltitel vollständig, Einstellungen in der Seitenleiste passen
 - **Behoben:** In „Modern“ wurde der Titel einer Kachel nach zwei Zeilen mit „…“ abgeschnitten, auch wenn darunter Platz war. Jetzt bricht er vollständig um; die Kachel wächst bei Bedarf mit.
 - **Behoben:** In der Seitenleiste ragten Auswahlfelder mit langem Text („Ressourcen, Energiefluss“, „Energiefluss“) rechts über den Rand. Sie bleiben jetzt innerhalb der Leiste.
