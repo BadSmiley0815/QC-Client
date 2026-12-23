@@ -12,10 +12,13 @@ const ok = (name, cond, info = "") => { console.log((cond ? "  ✓ " : "  ✗ ")
 // v0.9.66: Die Einstellungen liegen im System-Blatt – öffnen, wählen, schließen.
 const openSys = p => p.evaluate(() => { const d = document.getElementById("sysdlg"); if (!d.open) d.showModal(); });
 async function sel(p, s, v) { await openSys(p); await p.selectOption(s, v); await p.evaluate(() => { const d = document.getElementById("sysdlg"); if (d.open) d.close(); }); }
-async function start(b, user, extra = []) {
-  const pg = await b.newPage({ viewport: { width: 1200, height: 900 } });
-  await pg.route("https://hs.test/**", r => {
+// v0.9.69: ra = { origin, key } – derselbe nachgebaute HomeServer hinter einer erfundenen Fernzugriffs-Adresse; ohne passenden Schlüssel 403.
+let raReq = [];
+async function start(b, user, extra = [], ra = null) {
+  const pg = await b.newPage({ viewport: { width: 1200, height: 900 } }), org = ra ? ra.origin : "https://hs.test";
+  await pg.route(org + "/**", r => {
     const u = r.request().url(), n = u.split("/").pop().split("?")[0];
+    if (ra) { const x = new URL(u), k = x.searchParams.get("sdaAKey"); raReq.push({ p: x.pathname, ok: k === ra.key }); if (k !== ra.key) return r.fulfill({ status: 403, body: "" }); }
     if (n === "qc.html") return r.fulfill({ status: 200, contentType: "text/html", body: T("../qc.html") });
     if (n === "seite.html") return r.fulfill({ status: 200, contentType: "text/html", body: '<body style="margin:0"><div style="position:absolute;top:300px;height:200px;width:200px">fest positioniert</div></body>' });
     if (u.includes("/quad/camarch/list/71?")) return r.fulfill({ status: 200, contentType: "text/xml", body: '<camarch count="3"><pic date="20261108101500" id="5"/><pic date="20261109183012" id="7"/><pic date="20261109090000" id="6"/></camarch>' });
@@ -51,7 +54,7 @@ async function start(b, user, extra = []) {
   await pg.addInitScript(([uhr, extra]) => {
     window.SENT = [];
     window.WebSocket = class {
-      constructor() { this.readyState = 1; const me = this; window.WSI = me; window.WSN = (window.WSN || 0) + 1;
+      constructor(u) { this.readyState = 1; const me = this; window.WSI = me; window.WSN = (window.WSN || 0) + 1; window.WSURL = u;
         setTimeout(() => { me.onmessage({ data: "93|SID|PROJ" });
           [...extra, `10|${uhr}|0|0|0`].forEach(l => me.onmessage({ data: l })); me.onmessage({ data: "95||" }); }, 20); }
       send(s) { SENT.push(s); const p = s.split("|"), me = this;      // HS bestätigt wie das Original
@@ -60,8 +63,9 @@ async function start(b, user, extra = []) {
         if (p[0] === "12") setTimeout(() => me.onmessage({ data: `12|${p[1]}|${p[2]}|1|1` }), 20); }
       close() {} };
   }, [UHR, extra]);
-  await pg.goto("https://hs.test/opt/hs-client/qc.html");
-  await pg.fill("#lhost", "hs.test"); await pg.fill("#luser", user); await pg.fill("#lpass", "x"); await pg.click("button[type=submit]");
+  await pg.goto(org + "/opt/hs-client/qc.html" + (ra ? "?sdaAKey=" + encodeURIComponent(ra.key) : ""));
+  if (!ra) await pg.fill("#lhost", "hs.test");
+  await pg.fill("#luser", user); await pg.fill("#lpass", "x"); await pg.click("button[type=submit]");
   await pg.waitForTimeout(800);
   return pg;
 }
@@ -149,7 +153,7 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   await openSys(pg); await pg.click("#cpbtn"); await pg.click("#cpdel"); ok("Proxy entfernen", (await pg.textContent("#cpbtn")).includes("aus"));
   console.log("Plugin Wetter (1-3, Open-Meteo + Wertanzeige als Station)");
   { const om = [];
-    await pg.route("https://api.open-meteo.com/**", r => { om.push(r.request().url()); const t = new Date(), D = i => { const x = new Date(t); x.setDate(t.getDate() + i); return x.toISOString().slice(0, 10); };
+    await pg.route("https://api.open-meteo.com/**", r => { om.push(r.request().url()); const t = new Date(), D = i => { const x = new Date(t); x.setDate(t.getDate() + i); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };   // Ortszeit: mit toISOString (UTC) fehlte kurz nach Mitternacht der Tag „Heute“
       const days = [0, 1, 2, 3, 4, 5, 6];
       r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({
         current: { temperature_2m: 5.2, relative_humidity_2m: 80, weather_code: 3, wind_speed_10m: 12, wind_direction_10m: 90, precipitation: 0, is_day: 1 },
@@ -320,6 +324,9 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   ok("Uhr-Symbol öffnet die Zeitschaltuhr", await pg.evaluate(() => tdlg.open && ttitle.textContent.includes("Taster Flanke 0")));
   await pg.evaluate(u => WSI.onmessage({ data: "12|" + u + "|1" }), UHR); await pg.waitForTimeout(100);
   ok("Uhr aktiv färbt das Symbol", await rowTxt("Taster Flanke 0").locator(".cl-uhr.on").count() === 1);
+  ok("Uhr-Symbol dezent: 18 px, kleiner als das Status-Symbol, Tippfläche bleibt groß (v0.9.72)", await pg.evaluate(() => { const u = document.querySelector("#cl-left .cl-uhr.p3"), s = u.querySelector("svg").getBoundingClientRect(), r = u.getBoundingClientRect(), k = (r.width / u.offsetWidth) || 1;
+    return Math.round(s.width / k) === 18 && u.offsetWidth >= 100 && u.offsetHeight >= 36; }));
+  if (process.env.QC_SHOT) await pg.locator("#cl-left").screenshot({ path: process.env.QC_SHOT + "/uhr-dezent.png" });
   ok("Uhr aktiv ist auch in der dritten Spalte grün, nicht rot (v0.9.64)", await pg.evaluate(() => getComputedStyle(document.querySelector("#cl-left .cl-uhr.p3.on")).color === "rgb(143, 176, 0)"));
   await pg.evaluate(u => { WSI.onmessage({ data: "12|" + u + "|0" }); tdlg.close(); }, UHR); await pg.waitForTimeout(100);
   console.log("Vorlagen-Aktionen navigation und plugin (v0.9.47)");
@@ -866,6 +873,119 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     ok("langer Plugin-Titel in der Auswahlzeile kleiner gesetzt und vollständig", ps.t === "Energiefluss Verbraucher" && ps.fs === "20px" && ps.fit, JSON.stringify(ps));
     if (shot) await pe.screenshot({ path: shot + "/ef-hoch-klassisch.png" });
     ok("keine Seitenfehler", errs.length === 0, JSON.stringify(errs)); await pe.close(); }
+  console.log("Fernzugriff über Gira S1 – Gira Remote Access API (v0.9.69, erfundene ID und erfundener Schlüssel)");
+  { const KEY = "Test+Key/12=3", ORG = "https://192-0-2-10-u8443-gi0123456.httpaccess.net", ENC = encodeURIComponent(KEY); raReq = [];
+    const pr = await start(b, "Demo", [], { origin: ORG, key: KEY }), errs = []; pr.on("pageerror", e => errs.push(e.message));
+    await pr.evaluate(() => openPlugin("Zähler", "900")); await pr.waitForTimeout(700);
+    const st = await pr.evaluate(() => ({ app: !document.getElementById("app").classList.contains("hidden"), host: RA && RA.host, id: RA && RA.id, val: RA && RA.val, cfg: cfg.host, ws: window.WSURL, n: Object.keys(P_.els).length,
+      info: document.getElementById("sysinfo").textContent, rabtn: !!document.getElementById("rabtn") }));
+    ok("Adresse der Seite erkannt: HomeServer 192.0.2.10:8443, ID und Prüfart; Anmeldung und Projekt laufen", st.app && st.host === "192.0.2.10:8443" && st.cfg === "192.0.2.10:8443" && st.id === "gi0123456" && st.val === "u" && st.n > 5, JSON.stringify({ ...st, ws: "" }));
+    const paths = raReq.map(q => q.p);
+    ok("jeder Abruf trägt den Schlüssel (Projekt, Vorlagen, Symbole, Plugins)", raReq.length >= 6 && raReq.every(q => q.ok) && paths.some(q => q.endsWith("client_project.xml")) && paths.some(q => q.endsWith("client_icons.xaml.zip")) && paths.some(q => q.endsWith("quad_plugin.xml")) && paths.some(q => q.endsWith("1-2_900.xml")), JSON.stringify(raReq.filter(q => !q.ok)) + " " + raReq.length);
+    ok("WebSocket geht an dieselbe Herkunft, der Schlüssel hängt hinter der Anmeldung", String(st.ws).startsWith("wss://192-0-2-10-u8443-gi0123456.httpaccess.net/quad/ws?authorization=") && String(st.ws).endsWith("&sdaAKey=" + ENC));
+    await pr.evaluate(() => log("··", "Abruf " + hsU("/quad/test?x=1") + " fertig"));
+    const lg = await pr.evaluate(() => document.getElementById("log").textContent);
+    ok("Protokoll nennt den Fernzugriff, aber nie den Schlüssel", lg.includes("über Fernzugriff (Gira S1)") && lg.includes("sdaAKey=…") && !lg.includes(KEY) && !lg.includes(ENC), lg.slice(0, 200));
+    ok("Schlüssel wird nicht gespeichert; System-Blatt zeigt „Fernzugriff“, kein Link-Knopf", st.info.includes("Fernzugriff (Gira S1)") && !st.rabtn && await pr.evaluate(k => !JSON.stringify(localStorage).includes(k) && !JSON.stringify(sessionStorage).includes(k), KEY));
+    const mp = await pr.evaluate(() => [raMap("http://192.168.0.123:4444/bild.jpg?a=1"), raMap("https://192.168.0.7/snap"), raMap("/kamera/hof.jpg"), raMap("https://example.org/x.jpg"), raMap("http://u:p@192.168.0.5/x.jpg")]);
+    ok("Kamera-Adressen im Heimnetz werden umgeschrieben, fremde und solche mit Anmeldung nicht", mp[0] === "https://192-168-0-123-h4444-gi0123456.httpaccess.net/bild.jpg?a=1&sdaAKey=" + ENC && mp[1] === "https://192-168-0-7-u-gi0123456.httpaccess.net/snap?sdaAKey=" + ENC
+      && mp[2] === ORG + "/kamera/hof.jpg?sdaAKey=" + ENC && mp[3] === "https://example.org/x.jpg" && mp[4] === "http://u:p@192.168.0.5/x.jpg", JSON.stringify(mp).split(ENC).join("…"));
+    const lh = await pr.evaluate(() => { const e = document.getElementById("lhost"); return [e.readOnly, e.value, document.getElementById("lra").classList.contains("hidden")].join("|"); });
+    ok("Anmeldung: Adresse fest aus der Fernzugriffs-Adresse, Hinweis sichtbar", lh === "true|192.0.2.10:8443|false", lh);
+    if (process.env.QC_SHOT) await pr.screenshot({ path: process.env.QC_SHOT + "/verbindung-s1.png", clip: { x: 0, y: 0, width: 1200, height: 120 } });
+    ok("keine Seitenfehler", errs.length === 0, JSON.stringify(errs)); await pr.close();
+    const pk = await b.newPage(); await pk.route(ORG + "/**", r => r.request().url().split("?")[0].endsWith("/qc.html") ? r.fulfill({ status: 200, contentType: "text/html", body: T("../qc.html") }) : r.abort());
+    await pk.goto(ORG + "/opt/hs-client/qc.html");
+    ok("ohne Schlüssel in der Adresse: klare Meldung auf der Anmeldeseite", (await pk.textContent("#lmsg")).includes("Authentifizierungsschlüssel")); await pk.close();
+    const pl = await start(b, "Demo");
+    const ex = await pl.evaluate(() => [RA === null, hsU("/a?b=1"), hsU("/quad/ws", true), raLink("192.168.0.123", "GI-0123456", "AbCdEfG12345XyZ", "/api/v2/uiconfig"), raLink("192.168.0.123:8443", "gi-0123456", "a b", "/x"), raLink("192.168.0.1", "", "k", "/"), raMap("http://192.168.0.9/x.jpg")]);
+    ok("lokal unverändert; Adresse nach dem Schema der Gira-Beschreibung (u, Port, ID klein ohne Bindestrich)", ex[0] && ex[1] === "https://hs.test/a?b=1" && ex[2] === "wss://hs.test/quad/ws" && ex[3] === "https://192-168-0-123-u-gi0123456.httpaccess.net/api/v2/uiconfig?sdaAKey=AbCdEfG12345XyZ"
+      && ex[4] === "https://192-168-0-123-u8443-gi0123456.httpaccess.net/x?sdaAKey=a%20b" && ex[5] === "" && ex[6] === "http://192.168.0.9/x.jpg", JSON.stringify(ex));
+    if (process.env.QC_SHOT) await pl.screenshot({ path: process.env.QC_SHOT + "/verbindung-lokal.png", clip: { x: 0, y: 0, width: 1200, height: 120 } });
+    await pl.click("#connic"); ok("Tippen auf das Zeichen öffnet das Blatt „System“", await pl.evaluate(() => document.getElementById("sysdlg").open));
+    await pl.click("#rabtn"); await pl.fill("#raid", "GI-0123456"); await pl.fill("#rakey", KEY);
+    const ru = await pl.inputValue("#raurl"), rt = await pl.getAttribute("#raurl", "type");
+    ok("System-Blatt: „Fernzugriff über Gira S1“ bildet die Adresse für unterwegs, verdeckt angezeigt", ru === "https://hs-test-u-gi0123456.httpaccess.net/opt/hs-client/qc.html?sdaAKey=" + ENC && rt === "password", ru.split(ENC).join("…") + " " + rt);
+    await pl.click('#radlg button[value="x"]');
+    ok("nach dem Schließen sind die Felder leer, nichts gespeichert", await pl.evaluate(k => !document.getElementById("rakey").value && !document.getElementById("raurl").value && !JSON.stringify(localStorage).includes(k), KEY)); await pl.close(); }
+  console.log("Fernzugriff sichtbar: Knopf auf der Willkommen-Seite, in der App die Seite der Hülle (v0.9.70)");
+  { const html = T("../qc.html"), mk = async (ua) => { const cx = await b.newContext(ua ? { userAgent: ua } : {}), p = await cx.newPage(); p.NAV = [];
+      await p.route("https://hs.test/**", r => { const u = new URL(r.request().url()); if (u.pathname.endsWith("/qc.html")) return r.fulfill({ status: 200, contentType: "text/html", body: html });
+        if (u.pathname === "/qc-app/fernzugriff") { p.NAV.push(u.pathname); return r.fulfill({ status: 204, body: "" }); } return r.abort(); });
+      await p.goto("https://hs.test/opt/hs-client/qc.html"); return p; };
+    const pb = await mk(null);
+    ok("Browser: Knopf „Fernzugriff über Gira S1 …“ sichtbar unter „Verbinden“", await pb.isVisible("#lrabtn") && (await pb.textContent("#lrabtn")).includes("Fernzugriff über Gira S1"));
+    ok("Zeichen in beiden Kopfzeilen: lokal (Haus)", await pb.evaluate(() => ["connic", "cl-conn"].every(i => { const e = document.getElementById(i); return e.dataset.c === "lokal" && e.title.includes("lokal") && e.querySelectorAll("path").length === 2; })));
+    { const ps = await b.newPage(), O = "https://192-0-2-10-u-gi0123456.httpaccess.net"; await ps.route(O + "/**", r => r.request().url().split("?")[0].endsWith("/qc.html") ? r.fulfill({ status: 200, contentType: "text/html", body: html }) : r.abort());
+      await ps.goto(O + "/opt/hs-client/qc.html?sdaAKey=abc");
+      ok("über die Fernzugriffs-Adresse: Zeichen „Gira S1“ (Wolke)", await ps.evaluate(() => ["connic", "cl-conn"].every(i => { const e = document.getElementById(i); return e.dataset.c === "s1" && e.title.includes("Gira S1") && e.querySelectorAll("path").length === 1; }))); await ps.close(); }
+    await pb.fill("#lhost", ""); await pb.click("#lrabtn");
+    ok("ohne Adresse: Hinweis statt Adresse", await pb.evaluate(() => document.getElementById("radlg").open && document.getElementById("raerr").textContent.includes("Adresse des HomeServers")));
+    await pb.click('#radlg button[value="x"]'); await pb.fill("#lhost", "192.0.2.10:8443"); await pb.click("#lrabtn"); await pb.fill("#raid", "GI-0123456"); await pb.fill("#rakey", "abc");
+    ok("vor der Anmeldung: Adresse für unterwegs aus dem Feld HomeServer", await pb.inputValue("#raurl") === "https://192-0-2-10-u8443-gi0123456.httpaccess.net/opt/hs-client/qc.html?sdaAKey=abc", "");
+    await pb.context().close();
+    const UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 ";
+    const pa = await mk(UA + "QC-Client-Android/3"); await pa.click("#lrabtn"); await pa.waitForTimeout(400);
+    ok("Android-App (Hülle a3): Knopf ruft die Seite der App auf, kein Dialog im Client", pa.NAV.length === 1 && await pa.evaluate(() => !document.getElementById("radlg").open && RA_APP)); await pa.context().close();
+    const po = await mk(UA + "QC-Client-Android");
+    ok("ältere Hülle (kennt die Seite nicht): kein Knopf", !(await po.isVisible("#lrabtn")) && await po.evaluate(() => !RA_BTN)); await po.context().close(); }
+  console.log("Fernzugriff: Diagnose, wenn der WebSocket nicht zustande kommt (v0.9.70)");
+  { const KEY = "Geheim+Key/9=", O = "https://192-0-2-10-u-gi0123456.httpaccess.net", html = T("../qc.html"), pd = await b.newPage(), seen = [];
+    await pd.addInitScript(k => { window.WebSocket = class { constructor() { this.readyState = 0; setTimeout(() => { this.readyState = 3; this.onclose && this.onclose({ code: 1006, reason: "", wasClean: false }); }, 30); } close() {} send() {} };
+      window.QCShell = { wsProbe: (pq, v) => "HTTP/1.1 " + (v === "http" ? "101 Switching Protocols" : "403 Forbidden") + " · zu " + location.host + pq }; }, KEY);
+    await pd.route(O + "/**", r => { const u = new URL(r.request().url()); if (u.pathname.endsWith("/qc.html")) return r.fulfill({ status: 200, contentType: "text/html", body: html });
+      seen.push(u.pathname); return r.fulfill({ status: u.searchParams.get("sdaAKey") === KEY ? (u.pathname === "/quad/ws" ? 400 : 200) : 403, body: "" }); });
+    await pd.goto(O + "/opt/hs-client/qc.html?sdaAKey=" + encodeURIComponent(KEY)); await pd.fill("#luser", "Demo"); await pd.fill("#lpass", "PwGeheim1"); await pd.click('#lform button[type="submit"]');
+    await pd.waitForSelector("#ldiagbox:not(.hidden)", { timeout: 8000 });
+    const dg = await pd.textContent("#ldiag"), lm = await pd.textContent("#lmsg");
+    ok("Diagnose nennt den Status mit und ohne Schlüssel und den Abruf der WebSocket-Adresse", dg.includes("Abruf mit Schlüssel: HTTP 200") && dg.includes("Abruf ohne Schlüssel: HTTP 403") && dg.includes("WebSocket-Adresse als gewöhnlicher Abruf: HTTP 400") && dg.includes("Code 1006"), dg.slice(0, 600));
+    ok("in der App: vier Aufbau-Versuche der Hülle mit Antwortzeile", (dg.match(/WebSocket-Aufbau durch die App/g) || []).length === 4 && dg.includes("mit Origin: HTTP/1.1 403 Forbidden") && dg.includes("(Prüfart h): HTTP/1.1 101"), dg);
+    ok("Diagnose enthält weder Schlüssel noch Passwort, Anmeldung oder Fernzugriffs-Adresse", !dg.includes(KEY) && !dg.includes(encodeURIComponent(KEY)) && !dg.includes("PwGeheim1") && !dg.includes(Buffer.from("Demo:PwGeheim1").toString("base64")) && !dg.includes("gi0123456") && dg.includes("authorization=…"), dg);
+    ok("Meldung spricht vom Fernzugriff; Form des Schlüssels grob genannt", lm.includes("Fernzugriff (Gira S1)") && dg.includes("Schlüssel: 12 bis 24 Zeichen, Sonderzeichen ja, Leerzeichen nein · Fernzugriffs-ID: 9 Zeichen"), lm + dg.slice(0, 500)); await pd.close();
+    const p4 = await b.newPage(); await p4.addInitScript(() => { window.WebSocket = class { constructor() { setTimeout(() => this.onclose && this.onclose({ code: 1006, reason: "", wasClean: false }), 30); } close() {} send() {} }; });
+    await p4.route(O + "/**", r => new URL(r.request().url()).pathname.endsWith("/qc.html") ? r.fulfill({ status: 200, contentType: "text/html", body: html }) : r.fulfill({ status: 401, contentType: "text/plain", body: "19: Authentication required." }));
+    await p4.goto(O + "/opt/hs-client/qc.html?sdaAKey=" + encodeURIComponent(KEY)); await p4.fill("#luser", "Demo"); await p4.fill("#lpass", "x"); await p4.click('#lform button[type="submit"]');
+    await p4.waitForSelector("#ldiagbox:not(.hidden)", { timeout: 8000 });
+    const d4 = await p4.textContent("#ldiag"), m4 = await p4.textContent("#lmsg");
+    ok("Dienst antwortet 401: Meldung nennt den abgelehnten Schlüssel und das Geräteportal; Versuch ohne Kodierung steht in der Diagnose", m4.includes("nimmt den Authentifizierungsschlüssel nicht an") && m4.includes("Aktivierungscode") && d4.includes("Abruf mit Schlüssel: HTTP 401") && d4.includes("ohne Kodierung der Sonderzeichen: HTTP 401") && !d4.includes(KEY), m4 + d4.slice(0, 400)); await p4.close(); }
+  console.log("Android-App: Anmeldung und Einstellungen gelten für beide Wege – gemeinsamer Speicher der Hülle (v0.9.70)");
+  { const html = T("../qc.html"), UA5 = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 QC-Client-Android/5", shell = {}, bad = [];
+    const cx = await b.newContext({ userAgent: UA5 });
+    const open = async (org, q) => { const p = await cx.newPage(); await p.addInitScript(() => { window.WebSocket = class { constructor() { setTimeout(() => this.onclose && this.onclose({ code: 1006, reason: "", wasClean: false }), 30); } close() {} send() {} }; });
+      await p.route(org + "/**", async r => { const u = new URL(r.request().url()), h = await r.request().allHeaders();
+        if (u.pathname.endsWith("/qc.html")) return r.fulfill({ status: 200, contentType: "text/html", body: html });
+        if (u.pathname === "/qc-app/store") { if (!String(h["referer"] || "").startsWith(org + "/qc-app/qc.html")) bad.push(h["referer"] ? "fremd" : "fehlt");
+          if (h["x-qc-k"]) { const k = decodeURIComponent(h["x-qc-k"]); if (h["x-qc-d"]) delete shell[k]; else shell[k] = decodeURIComponent(h["x-qc-v"]); return r.fulfill({ status: 204, body: "" }); }
+          return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(shell) }); }
+        return r.abort(); });
+      await p.goto(org + "/qc-app/qc.html" + q); return p; };
+    const L = "https://192.0.2.10", R = "https://192-0-2-10-u-gi0123456.httpaccess.net";
+    const p1 = await open(L, "");
+    ok("in der App ist „Passwort merken“ vorgewählt", await p1.isChecked("#lremember"));
+    await p1.evaluate(() => { store.set("login", { host: "192.0.2.10", user: "Demo", pass: "PwGeheim1" }); store.set("zoom", 30); store.set("favs", ["a"]); store.del("favs"); store.set("gross", "x".repeat(5000)); });
+    await p1.waitForTimeout(300);
+    ok("Einträge landen bei der Hülle, Löschen auch; große Zwischenspeicher nicht", shell.login && JSON.parse(shell.login).user === "Demo" && shell.zoom === "30" && !("favs" in shell) && !("gross" in shell), Object.keys(shell).join(","));
+    await p1.close();
+    const p2 = await open(R, "?sdaAKey=abc"); await p2.waitForTimeout(300);
+    const r2 = await p2.evaluate(() => ({ u: document.getElementById("luser").value, pw: document.getElementById("lpass").value.length, z: ZM_P, ls: localStorage.getItem("hsc.zoom") }));
+    ok("über die Fernzugriffs-Adresse (andere Herkunft): Benutzer, gemerktes Passwort und Größe sind da", r2.u === "Demo" && r2.pw === 9 && r2.z === 30 && r2.ls === "30", JSON.stringify(r2));
+    await p2.waitForSelector("#ldiagbox:not(.hidden)", { timeout: 8000 }); await p2.waitForTimeout(200);
+    ok("Fehlversuch ohne erreichbaren HomeServer: gemerktes Passwort bleibt", JSON.parse(shell.login).pass === "PwGeheim1" && await p2.evaluate(() => store.get("login", {}).pass === "PwGeheim1"), shell.login.replace(/PwGeheim1/, "…"));
+    ok("Aufrufe an den Speicher nennen die eigene Seite als Referer", bad.length === 0, bad.join(",")); await p2.close(); await cx.close(); }
+  console.log("Nach dem Neuladen weiter auf derselben Seite statt auf der Startseite (v0.9.71)");
+  { const pw = await start(b, "Demo");
+    await pw.evaluate(() => { store.set("start", "m"); go("m:0"); const r = P_.floors[0].rooms[0].id; go("r:" + r); CL.top[cur] = 2; renderView(); });
+    await pw.waitForTimeout(150);
+    const want = await pw.evaluate(() => ({ cur, rs: store.get("resume", null) }));
+    ok("Seite, Blätter-Stand und Verlauf werden gemerkt", want.rs && want.rs.cur === want.cur && want.rs.top === 2 && want.rs.hist.includes("m:0") && want.cur.startsWith("r:"), JSON.stringify(want.rs));
+    await pw.evaluate(() => { const l = store.get("login", {}); l.pass = cfg.pass; store.set("login", l); }); await pw.reload(); await pw.waitForFunction(() => !document.getElementById("app").classList.contains("hidden") && typeof startApplied !== "undefined" && startApplied, null, { timeout: 8000 });
+    const got = await pw.evaluate(() => ({ cur, top: CL.top[cur], hist: (CL.hist || []).slice(), start: store.get("start", "m"), log: document.getElementById("log").textContent.includes("weiter auf der zuletzt geöffneten Seite") }));
+    ok("nach dem Neuladen: dieselbe Seite, derselbe Stand, „zurück“ führt ins Menü – trotz Startseite „Menü“", got.cur === want.cur && got.top === 2 && got.hist.includes("m:0") && got.start === "m" && got.log, JSON.stringify(got));
+    await pw.evaluate(() => { const s = store.get("resume"); s.t = Date.now() - 31 * 60000; resumeLast = JSON.stringify({}); localStorage.setItem("hsc.resume", JSON.stringify(s)); startApplied = false; resumeSave = () => {}; });
+    await pw.reload(); await pw.waitForFunction(() => !document.getElementById("app").classList.contains("hidden") && typeof startApplied !== "undefined" && startApplied, null, { timeout: 8000 });
+    ok("Stand älter als 30 Minuten: es gilt die eingestellte Startseite", await pw.evaluate(() => cur) === "m:0", await pw.evaluate(() => cur));
+    await pw.evaluate(() => { WSI.onclose({ code: 1006, reason: "", wasClean: false }); });
+    ok("Protokoll nennt die Dauer bis zum Abbruch", /getrennt, Code 1006 nach \d+ s/.test(await pw.textContent("#log"))); await pw.close(); }
   console.log("Größe der Darstellung: Regler im System-Blatt (v0.9.67)");
   { const pz = await start(b, "Demo"), shot = process.env.QC_SHOT;
     const m = () => pz.evaluate(() => { const d = document.documentElement, r = document.getElementById("sysbtn").getBoundingClientRect();

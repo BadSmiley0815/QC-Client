@@ -115,6 +115,8 @@ Für Android gibt es eine kleine Hülle, die `qc.html` mitbringt und das Zertifi
 
 Bilder aus dem Emulator mit der Demo-Visu.
 
+Die App kann von unterwegs über einen Gira S1 verbinden. Dafür braucht sie die Fernzugriffs-ID und den **Authentifizierungsschlüssel** eines Applikationszugangs – nicht den Aktivierungscode. Wo der Schlüssel im Geräteportal steht: [Fernzugriff über den Gira S1](android/README.md#fernzugriff-über-den-gira-s1).
+
 ## Tests
 
 Die Tests laufen gegen einen nachgebauten HomeServer mit einer erfundenen Demo-Visu

@@ -3,6 +3,24 @@
 Stand der Hülle (`-a<Nr>` hinter der Version von `qc.html`), neueste oben.
 Änderungen am QC-Client selbst stehen in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+## a7 – Wechsel der Verbindung ohne Sprung ins Menü
+- Beim Wechsel zwischen lokal und Fernzugriff zeigt die App „Wechsle die Verbindung …“ und prüft schneller (rund 1 s nach dem Netzwechsel statt 2,5 s). `qc.html` ab 0.9.71 öffnet danach wieder dieselbe Seite.
+- Anlass: Bildschirmaufnahme des Nutzers (WLAN ein und aus) – nach jedem Wechsel stand die App im Menü. Der Wechsel selbst ist auf keinem Gerät neu ausprobiert.
+
+## a6 – Fernzugriff sichtbar einrichten (a3 bis a5 waren Zwischenstände)
+- **Neu:** Der Fernzugriff hat eine eigene Seite „Fernzugriff über Gira S1“: als Schritt 2 der Einrichtung (nach der Adresse des HomeServers, überspringbar) und später jederzeit über den Knopf „Fernzugriff über Gira S1 …“ auf der Willkommen-Seite und im Blatt „System“. Bisher stand er nur im Dialog hinter „lange aufs App-Symbol → Adresse ändern“.
+- Die Seite zeigt, ob der Fernzugriff eingerichtet ist, erklärt, wo Fernzugriffs-ID und Authentifizierungsschlüssel stehen, und kann ihn wieder abschalten. Der gespeicherte Schlüssel wird nicht angezeigt; „anzeigen“ gilt nur für das gerade Getippte.
+- Auch die Fehlerseite („nicht erreichbar“) hat jetzt den Knopf zum Fernzugriff.
+- **Neu:** Der Weg wird im laufenden Betrieb neu geprüft – wenn die App wieder nach vorn kommt und bei einem Netzwechsel. Lokal hat Vorrang (schneller): Antwortet der HomeServer wieder unter seiner Adresse im Netz, wechselt die App von S1 auf direkt; antwortet er zweimal nicht, wechselt sie auf den S1. Die Seite lädt dabei neu. Dafür braucht die App die Berechtigung „Netzwerkstatus lesen“.
+- **Neu:** Diagnose für den Fernzugriff: Die App baut den WebSocket auf Wunsch von `qc.html` selbst auf und nennt die Antwortzeile des Fernzugriffs (ohne Adresse, Schlüssel oder Anmeldung). Am echten Fernzugriff benutzt: Sie zeigte, dass der Dienst den eingetragenen Wert ablehnte (es war der Aktivierungscode).
+- **Neu:** Anmeldung und Einstellungen (Ansicht, Größe, Favoriten …) gelten für beide Wege. Direkt und über den S1 sind für den Browser in der App zwei Adressen mit getrenntem Speicher; die App hält deshalb eine Kopie in ihrem privaten Speicher und gibt sie an beide weiter. „Passwort auf diesem Gerät merken“ ist in der App vorgewählt. Vom Nutzer am echten Handy bestätigt (24.12.2026): Die Anmeldung bleibt erhalten.
+- Im Android-Emulator ausprobiert (Einrichtung in zwei Schritten, Überspringen, Zurück, Knopf auf der Willkommen-Seite, Meldung bei leerer Eingabe). Am echten Handy (Pixel 9, Mobilfunk) hat der Nutzer die Verbindung über ein ise „SMART CONNECT KNX Remote Access“ bestätigt: Anmeldung und Menü laden. Der Wechsel lokal/Fernzugriff im laufenden Betrieb ist nicht ausprobiert.
+
+## a2 – Fernzugriff über den Gira S1
+- **Neu:** Im Dialog „Adresse des HomeServers“ lassen sich Fernzugriffs-ID und Authentifizierungsschlüssel des Gira S1 eintragen (Gira Remote Access API). Antwortet der HomeServer im Netz nicht, lädt die App den QC-Client über `httpaccess.net`; zu Hause bleibt es bei der direkten Verbindung.
+- Der Schlüssel liegt nur im privaten Speicher der App (von Sicherung und Geräteumzug ausgenommen) und wird im Dialog nicht wieder angezeigt.
+- Gebaut und im Browser am nachgebauten HomeServer geprüft; an einem echten Gira S1 und auf einem echten Gerät noch nicht ausprobiert.
+
 ## Veröffentlichung
 - **Neu:** GitHub Actions baut die APK bei jedem Versions-Tag und hängt sie an das Release (`.github/workflows/android-apk.yml`); Einrichtung der beiden Secrets siehe [`README.md`](README.md). An der Hülle selbst ändert sich nichts.
 

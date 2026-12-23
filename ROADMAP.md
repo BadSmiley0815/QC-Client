@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: v0.9.68 · Reihenfolge: erst Funktionen, dann Komfort, App-Installation zum Schluss.
+Stand: v0.9.72 · Reihenfolge: erst Funktionen, dann Komfort, App-Installation zum Schluss.
 
 ## 1 · Offene Prüfungen (Mitschnitt mit dem Original-QC)
 
@@ -53,6 +53,7 @@ Stand: v0.9.68 · Reihenfolge: erst Funktionen, dann Komfort, App-Installation z
   - [x] Plugins in den Quadranten im Original-Stil (Diagramm, Sonos, Kamera – v0.9.1)
   - [ ] Farbbalken bei RGB-Zeilen, MyTouch, Notiz
 - [ ] Fernzugriff über Gira S1 testen
+- [ ] Fernzugriff über Gira S1 (Gira Remote Access API, seit v0.9.69 in `qc.html` und der Android-App): Anmeldung und Menü am 24.12.2026 über ein ise Remote Access bestätigt; noch prüfen – Schalten, Kamerabilder, Plugins, Wechsel lokal/Fernzugriff, Zeit- und Datenlimits, ein Gira S1 selbst. Offen: Schlüssel per Aktivierungscode abrufen (in der Beschreibung von Gira nicht enthalten).
 - [ ] Realer HS-Neustart mit v0.5.x beobachten (Erkennung, Countdown, Wiederverbinden)
 
 Alle Funktionsvorlagen, die in typischen Projekten vorkommen, sind bereits umgesetzt

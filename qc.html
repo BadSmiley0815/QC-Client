@@ -37,6 +37,7 @@ button{font:inherit;color:inherit}
 #cl-tout{position:absolute;left:1195px;top:11px;font-size:15px;display:flex;gap:3px;align-items:center}#cl-tin{position:absolute;left:1281px;top:11px;font-size:15px;display:flex;gap:4px;align-items:center}
 .cl-ti{display:inline-block;width:24px;height:20px}
 #cl-title{position:absolute;left:11px;top:52px;font-size:21px;color:#77A600}
+#cl-conn{position:absolute;right:11px;top:53px;width:24px;height:24px;color:#8a8a8a}#cl-conn[data-c="s1"]{color:#77A600}#cl-conn svg{width:24px;height:24px}
 #cl-left{position:absolute;left:0;top:86px;width:680px;height:640px;background:#141414;overflow:hidden}
 .cl-mt{position:absolute;width:224px;height:78px;background:#222;text-align:left;overflow:hidden}
 #classic .cl-mt{background:#222}#classic .cl-mt:active,#classic .cl-mt.down{background:#3a3a3a}.cl-mt.empty{background:#222}.cl-mt.off{opacity:.45}
@@ -55,7 +56,8 @@ button{font:inherit;color:inherit}
 .cl-name{position:absolute!important;left:44px;top:0;width:292px;height:39px;text-align:left;font-size:21px!important;color:#C8C8C8!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cl-name.noico{left:11px}.cl-name.uhr{width:262px}.cl-name.noico.uhr{width:295px}
 .cl-uhr{position:absolute!important;left:306px;top:5px;width:30px;height:30px;padding:6px!important;color:#7d7d7d!important}.cl-uhr svg{width:18px;height:18px;display:block}.cl-uhr.on{color:#8fb000!important}
-.cl-uhr.p3{left:567px;top:0;width:110px;height:39px;padding:0!important;color:#d64545!important}.cl-uhr.p3 svg{width:26px;height:26px;margin:auto}.cl-uhr.p3.on{color:#8fb000!important}
+.cl-uhr.p3{left:567px;top:0;width:110px;height:39px;padding:0!important;color:#a05252!important}.cl-uhr.p3 svg{width:18px;height:18px;margin:auto;stroke-width:1.5;opacity:.8}.cl-uhr.p3.on{color:#8fb000!important}
+/* v0.9.72: Uhr-Symbol dezenter (18 statt 26 px, dünner Strich, gedämpftes Rot) – Schalter und Status bestimmen die Zeile. Die Tippfläche bleibt 110 × 39. */
 .cl-vl{position:absolute;top:0;width:2px;height:600px;background:#0a0a0a;z-index:1;pointer-events:none}
 .cl-p{position:absolute;top:1px;width:110px;height:39px;overflow:hidden;color:#e6e6e6}
 .cl-p.cl-open{cursor:pointer}
@@ -314,7 +316,7 @@ svg.ef{display:block;width:100%;font-variant-numeric:tabular-nums}.ef text:not([
 /* Anmeldung */
 /* v0.9.67 – Größe: Regler im System-Blatt, −100 … +100 % (halbe bis doppelte Größe, 0 % = Standard). --zm setzt das Skript;
    --zf gilt nur in den vergrößerten Bereichen. „Klassisch“ füllt immer das Fenster und bleibt davon unberührt. */
-#app,#login,#sysdlg,#tdlg,#cpdlg,#dlg{--zf:var(--zm,1);zoom:var(--zf)}
+#app,#login,#sysdlg,#tdlg,#cpdlg,#dlg,#radlg{--zf:var(--zm,1);zoom:var(--zf)}
 #login{min-height:calc(100vh / var(--zf,1));display:grid;place-items:center;padding:16px}
 .lbox{width:100%;max-width:400px;padding:8px}
 .lhero{width:92px;height:92px;margin:0 auto 14px;color:var(--muted)}.lhero svg{width:100%;height:100%;display:block}
@@ -414,6 +416,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 .rbtn{border:0;background:var(--bg);color:var(--ink);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}.rbtn svg{width:20px;height:20px}
 .sysh .rbtn{position:absolute;right:0;top:0}
 .tools .rbtn{background:var(--panel);border:1px solid var(--line)}
+#connic{color:var(--muted)}#connic[data-c="s1"]{color:var(--acc)}
 .sgrp{background:var(--bg);border-radius:18px;overflow:hidden;margin-bottom:12px}
 .startsel,.srow{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;border-top:1px solid var(--line);background:none;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
 .sgrp>:first-child{border-top:0}
@@ -450,6 +453,9 @@ input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
 /* Dialog */
 #dlg{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:20px;width:min(340px,calc(92vw / var(--zf,1)))}
 #dlg::backdrop{background:#0007}
+#radlg{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:20px;width:min(420px,calc(92vw / var(--zf,1)))}#radlg::backdrop{background:#0007}
+#radlg p{margin:0 0 12px;color:var(--muted);font-size:13px}#radlg input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+#radlg .err{color:var(--muted);font-size:13px;min-height:1.2em;margin-top:8px}
 #dlg h3{margin:0 0 6px;font-size:18px}
 #dlg p{margin:0 0 12px;color:var(--muted);font-size:13px}
 #dlg input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:20px;text-align:center}
@@ -498,6 +504,8 @@ html.one .grid{grid-template-columns:1fr}html.one .card.wide{grid-column:span 1}
       <div class="lfld"><input id="lpass" type="password" autocomplete="current-password" placeholder=" "><button type="button" class="lx" data-clr="lpass" aria-label="Passwort leeren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button type="button" class="lx" id="leye" aria-label="Passwort zeigen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button></div>
       <div class="chk"><input type="checkbox" id="lremember"><label for="lremember" style="margin:0">Passwort auf diesem Gerät merken</label></div>
       <button class="btn wide" type="submit">Verbinden <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="btn ghost wide hidden" type="button" id="lrabtn" style="margin-top:10px">Fernzugriff über Gira S1 …</button>
+      <div class="note hidden" id="lra" style="margin-top:10px">Fernzugriff über den Gira S1 – die Verbindung läuft über httpaccess.net.</div>
       <div class="msg" id="lmsg"></div>
       <div id="ldiagbox" class="hidden"><pre id="ldiag"></pre><button class="btn" type="button" id="ldcopy">Diagnose kopieren</button>
         <div class="note" style="margin-top:6px">Für eine Rückfrage: diesen Text mitschicken. Er enthält weder Adresse noch Benutzername oder Passwort.</div></div>
@@ -508,7 +516,7 @@ html.one .grid{grid-template-columns:1fr}html.one .card.wide{grid-column:span 1}
 </section>
 
 <section id="classic" class="hidden"><div id="clstage">
-  <div class="cl-head"><span id="cl-date"></span><span id="cl-time"></span><span id="cl-tout"></span><span id="cl-tin"></span><div id="cl-title"></div></div>
+  <div class="cl-head"><span id="cl-date"></span><span id="cl-time"></span><span id="cl-tout"></span><span id="cl-tin"></span><div id="cl-title"></div><span id="cl-conn" role="img"></span></div>
   <div id="cl-left"></div>
   <div class="cl-quad" style="top:87px"><div id="cl-q1c"></div><div id="cl-q1b" class="cl-qb"></div></div>
   <div class="cl-quad" style="top:408px"><div id="cl-q2c"></div><div id="cl-q2b" class="cl-qb"></div></div>
@@ -525,6 +533,7 @@ html.one .grid{grid-template-columns:1fr}html.one .card.wide{grid-column:span 1}
       <button class="chip menubtn" id="menubtn" title="Seitenleiste ein-/ausblenden">☰</button>
       <h2 id="title"></h2><span class="crumb" id="crumb"></span>
       <div class="tools">
+        <button class="rbtn" id="connic" type="button"></button>
         <button class="rbtn" id="sysbtn" type="button" title="System" aria-label="System"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h8M16 17h4"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="17" r="2"/></svg></button>
       </div>
     </div>
@@ -543,6 +552,16 @@ html.one .grid{grid-template-columns:1fr}html.one .card.wide{grid-column:span 1}
   <div class="sgrp"><button class="srow go" id="logbtn" type="button">Protokoll anzeigen</button><button class="srow" id="logcopy" type="button">Protokoll kopieren</button><button class="srow" id="logout" type="button">Abmelden</button></div>
   <div class="note" id="sysinfo"></div>
 </div></dialog>
+<dialog id="radlg"><form method="dialog" id="raform">
+  <h3 style="margin:0 0 8px">Fernzugriff über Gira S1</h3>
+  <p>Erzeugt die Adresse, unter der dieser Client von unterwegs erreichbar ist. Fernzugriffs-ID und Authentifizierungsschlüssel stehen im Gira Geräteportal unter „Fernzugriff“ (Applikationszugang anlegen, dann „Bearbeiten“). Nichts davon wird gespeichert.</p>
+  <label class="fld"><span>Fernzugriffs-ID des S1</span><input id="raid" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <label class="fld"><span>Authentifizierungsschlüssel</span><input id="rakey" type="password" autocomplete="off" spellcheck="false"></label>
+  <label class="fld"><span>Adresse für unterwegs</span><input id="raurl" type="password" readonly></label>
+  <div class="err" id="raerr"></div>
+  <div class="note">Die Adresse enthält den Schlüssel – wie ein Passwort behandeln, nicht weitergeben.</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn ghost" value="x">Schließen</button><button class="btn" type="button" id="racopy">Adresse kopieren</button></div>
+</form></dialog>
 <dialog id="tdlg"><div class="th"><h3 id="ttitle"></h3><button class="tog" id="tactive" aria-label="Zeitschaltuhr aktiv"></button><button class="chip" id="tclose">Schließen</button></div><div class="tb" id="tbody"></div></dialog>
 <dialog id="cpdlg"><form method="dialog" id="cpform">
   <h3>Kamera-Proxy (Baustein 14783)</h3>
@@ -577,13 +596,25 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.68";
+const VERSION = "0.9.72";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* v0.9.70 – Android-App (Hülle ab 5): „direkt im Netz“ und „über den Gira S1“ sind zwei Adressen, der Browser trennt deren
+   Speicher. Damit Anmeldung und Einstellungen für beide Wege gelten, hält die Hülle eine Kopie der kleinen Einträge:
+   /qc-app/store wird von der App selbst beantwortet (verlässt das Gerät nicht) und nur für diese Seite (Referer).
+   Beim Start gewinnt der Stand der App; große Zwischenspeicher (Projekt, Symbole) bleiben je Weg. */
+const SHELL = +((/QC-Client-Android\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0);
+const shellPut = (k, v) => { if (SHELL < 5 || (v !== null && v.length > 4000)) return;
+  try { fetch("/qc-app/store", { cache: "no-store", headers: v === null ? { "x-qc-k": encodeURIComponent(k), "x-qc-d": "1" } : { "x-qc-k": encodeURIComponent(k), "x-qc-v": encodeURIComponent(v) } }).catch(() => {}); } catch (e) {} };
+if (SHELL >= 5) try { const x = new XMLHttpRequest(); x.open("GET", "/qc-app/store", false); x.send();
+  const o = x.status === 200 ? JSON.parse(x.responseText) : null, ks = o ? Object.keys(o) : [];
+  if (o && ks.length) for (const k of ks) localStorage.setItem("hsc." + k, o[k]);
+  else if (o) for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("hsc.")) shellPut(k.slice(4), localStorage.getItem(k)); }   // erster Start mit dieser Hülle: Bestand übergeben
+} catch (e) {}
 const store = {
   get(k, d) { try { const v = localStorage.getItem("hsc." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("hsc." + k, JSON.stringify(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem("hsc." + k); } catch (e) {} }
+  set(k, v) { try { const s = JSON.stringify(v); localStorage.setItem("hsc." + k, s); shellPut(k, s); } catch (e) {} },
+  del(k) { try { localStorage.removeItem("hsc." + k); shellPut(k, null); } catch (e) {} }
 };
 /* v0.9.67 – Größe der Darstellung: −100 … +100 % in Zehnerschritten, Faktor 2^(p/100), also halbe bis doppelte Größe.
    Gilt für Anmeldung, Ansicht „Modern“ und die Dialoge (CSS zoom über --zm); gemerkt je Gerät. */
@@ -780,20 +811,20 @@ async function loadIcons(extra) {
     if ([...want].every(k => k in cache.m)) { renderView(); clRender(); return; } }
   let done; iconsLoading = new Promise(r => done = r);
   try {
-    const r = await fetch("https://" + cfg.host + "/quad/client/design_0/client_icons.xaml.zip?" + sid); if (!r.ok) throw new Error("HTTP " + r.status);
+    const r = await fetch(hsU("/quad/client/design_0/client_icons.xaml.zip?" + sid)); if (!r.ok) throw new Error("HTTP " + r.status);
     const files = await unzipPick(await r.arrayBuffer(), want), m = (cache && cache.p === projId && cache.m) || {};
     /* Importierte Symbolpakete (.hsm, z. B. eigene Symbole von Funktionsvorlagen) legt der HS als „public“ ab –
        der Windows-QC lädt sie aus /quad/public/design_0/public_icons.xaml.zip */
     const rest = new Set([...want].filter(k => !files.has(k) && !m[k]));
     if (rest.size) try {
-      const r2 = await fetch("https://" + cfg.host + "/quad/public/design_0/public_icons.xaml.zip?" + sid);
+      const r2 = await fetch(hsU("/quad/public/design_0/public_icons.xaml.zip?" + sid));
       if (r2.ok) { const f2 = await unzipPick(await r2.arrayBuffer(), rest); f2.forEach((v, k) => files.set(k, v)); for (const k of f2.keys()) delete m[k];
         if (f2.size) log("··", "Symbole: " + f2.size + " aus importierten Symbolpaketen"); }
     } catch (e) {}
     /* Symbole der Plugins (z. B. Wertanzeige „1-2_strom“) liegen je Plugin unter /quad/plugins/design_0/icons/<Plugin>_icons.xaml.zip */
     const plugs = new Set([...want].filter(k => !files.has(k) && !m[k]).map(k => (/^(\d+-\d+)_/.exec(k) || [])[1]).filter(Boolean));
     for (const pl of plugs) try {
-      const r3 = await fetch("https://" + cfg.host + "/quad/plugins/design_0/icons/" + pl + "_icons.xaml.zip?" + sid); if (!r3.ok) continue;
+      const r3 = await fetch(hsU("/quad/plugins/design_0/icons/" + pl + "_icons.xaml.zip?" + sid)); if (!r3.ok) continue;
       const f3 = await unzipPick(await r3.arrayBuffer(), new Set([...want].filter(k => k.startsWith(pl + "_"))));
       f3.forEach((v, k) => { files.set(k, v); delete m[k]; }); if (f3.size) log("··", "Symbole: " + f3.size + " aus dem Plugin " + pl);
     } catch (e) {}
@@ -888,8 +919,27 @@ let cur = store.get("view", ""), cfg = store.get("login", {});
 let favs = new Set(store.get("favs", []));
 const TIMERS = new Map();  // Uhr-ID -> { active, pts: Map(Nr -> Ziffernkette) }
 
+/* v0.9.69 – Fernzugriff über den Gira S1 (Gira Remote Access API, Beschreibung: partner.gira.de, „Gira Remote Access API“).
+   Die Seite wird dazu über https://<IP mit Bindestrichen>-<s|u|h><Port>-<Fernzugriffs-ID>.httpaccess.net/…?sdaAKey=<Schlüssel>
+   geöffnet (im Browser von Hand, in der Android-App durch die Hülle). Daran erkennt der Client den Fernzugriff: Alle Abrufe und
+   der WebSocket gehen dann an dieselbe Herkunft, und jeder bekommt den Schlüssel als Parameter angehängt.
+   Der Schlüssel ist ein Zugangsgeheimnis: Er wird nirgends gespeichert und im Protokoll unkenntlich gemacht. */
+const RA = (() => { const m = /^(.+)-([suh])(\d*)-([a-z0-9]+)\.httpaccess\.net$/i.exec(location.hostname || ""); if (!m) return null;
+  const ip = /^\d{1,3}(-\d{1,3}){3}$/.test(m[1]) ? m[1].replace(/-/g, ".") : m[1];
+  return { host: ip + (m[3] ? ":" + m[3] : ""), val: m[2].toLowerCase(), id: m[4].toLowerCase(), key: new URLSearchParams(location.search).get("sdaAKey") || "" }; })();
+const raKey = u => u + (u.includes("?") ? "&" : "?") + "sdaAKey=" + encodeURIComponent(RA.key);
+/* Adresse auf dem HomeServer: lokal https://<HS><Pfad>, im Fernzugriff dieselbe Herkunft wie die Seite plus Schlüssel. */
+const hsU = (path, ws) => RA ? raKey((ws ? "wss://" : "https://") + location.host + path) : (ws ? "wss://" : "https://") + cfg.host + path;
+/* Fernzugriff: Adresse eines anderen Geräts im Heimnetz (Kamera) umschreiben. Mit Anmeldung in der Adresse bleibt sie, wie sie ist. */
+function raMap(u) { if (!RA || !u) return u;
+  try { const x = new URL(u, location.href); if (!/^https?:$/.test(x.protocol) || x.username || x.searchParams.has("sdaAKey")) return u;
+    if (x.host === location.host) return raKey(x.href);
+    const lan = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.hostname) || x.hostname === RA.host.replace(/:\d+$/, ""); if (!lan) return u;
+    const tls = x.protocol === "https:", port = x.port && x.port !== (tls ? "443" : "80") ? x.port : "";
+    return raKey("https://" + x.hostname.replace(/\./g, "-") + "-" + (tls ? "u" : "h") + port + "-" + RA.id + ".httpaccess.net" + x.pathname + x.search); } catch (e) { return u; } }
+const raHide = t => String(t).replace(/(sdaAKey|authorization)=[^&\s"'<>]+/g, "$1=…");
 function log(dir, s) {
-  const l = $("log"); const line = new Date().toLocaleTimeString() + " " + dir + " " + s;
+  const l = $("log"); const line = new Date().toLocaleTimeString() + " " + dir + " " + raHide(s);
   l.textContent = line + "\n" + l.textContent.split("\n").slice(0, 300).join("\n");
 }
 function setState(s, msg, btn) {
@@ -906,9 +956,9 @@ function connect() {
   clearTimeout(retryTimer); clearInterval(kaTimer); clearInterval(tickTimer);
   if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} }
   gotHello = false; connT = Date.now();
-  const url = "wss://" + cfg.host + "/quad/ws?authorization=" + encodeURIComponent(b64(cfg.user + ":" + cfg.pass));
+  const url = hsU("/quad/ws?authorization=" + encodeURIComponent(b64(cfg.user + ":" + cfg.pass)), true);
   setState("off", P_ ? "Verbinde …" : null);
-  log("··", "verbinde mit " + cfg.host);
+  log("··", "verbinde mit " + cfg.host + (RA ? " über Fernzugriff (Gira S1)" : ""));
   try { ws = new WebSocket(url); } catch (e) { fail("Adresse ungültig"); return; }
   ws.binaryType = "arraybuffer";
   ws.onmessage = onMsg;
@@ -925,7 +975,7 @@ function connect() {
   ws.onclose = ev => {
     clearTimeout(loginTimer);
     clearInterval(kaTimer);
-    log("··", "getrennt, Code " + ev.code + (gotHello ? "" : " (vor der Anmeldung)"));
+    log("··", "getrennt, Code " + ev.code + (gotHello ? " nach " + Math.round((Date.now() - connT) / 1000) + " s" : " (vor der Anmeldung)"));   // Dauer: zeigt, ob ein Abbruch nach festem Leerlauf kommt
     if (!gotHello && !P_) { loginDiag("close", ev); return; }
     if (gotHello) { schedule(Math.min(30, 2 ** retry++), "Verbindung unterbrochen"); return; }
     // Vor der Anmeldung gescheitert: ist der HS weg (Neustart) oder lehnt er die Anmeldung ab (Sperre)?
@@ -945,7 +995,7 @@ function schedule(wait, why, btn = { label: "Jetzt verbinden" }) {
 /* Antwortet der HS überhaupt? no-cors: jede HTTP-Antwort zählt, nur Netzwerkfehler/Zeitüberschreitung = nicht erreichbar */
 async function reachable(host) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
-  try { await fetch("https://" + host + "/?probe=" + Date.now(), { mode: "no-cors", cache: "no-store", signal: ac.signal }); return true; }
+  try { await fetch(RA ? hsU("/?probe=" + Date.now()) : "https://" + host + "/?probe=" + Date.now(), { mode: "no-cors", cache: "no-store", signal: ac.signal }); return true; }
   catch (e) { return false; }
   finally { clearTimeout(t); }
 }
@@ -956,15 +1006,38 @@ function connectNow() { log("··", "Neuverbindung von Hand"); retry = 0; connec
 let connT = 0;
 async function loginDiag(kind, ev) {
   const my = connT, ms = Date.now() - connT, host = cfg.host, hn = host.replace(/:\d+$/, ""), port = (host.match(/:(\d+)$/) || [])[1];
-  const same = location.protocol === "https:" && location.hostname === hn;
-  store.set("login", { host: cfg.host, user: cfg.user });   // gemerktes Passwort verwerfen: sonst meldet jedes Neuladen wieder an und verlängert die Sperre des HS
+  const same = !RA && location.protocol === "https:" && location.hostname === hn;
   fail("Anmeldung fehlgeschlagen – prüfe die Verbindung …");
   const t1 = Date.now(), up = await reachable(host), upMs = Date.now() - t1;
   let quad = "";
   if (same && up) try { quad = "HTTP " + (await fetch("/quad/client/quad_plugin.xml?probe=" + Date.now(), { cache: "no-store" })).status; } catch (e) { quad = "Fehler (" + e.name + ")"; }
+  /* v0.9.70: Im Fernzugriff liegt die Seite auf derselben Herkunft wie der HomeServer – der Status der Abrufe ist lesbar.
+     Das trennt „Schlüssel/ID falsch“ (der Dienst lehnt schon den Abruf ab) von „WebSocket kommt nicht durch“. Die Android-App
+     (window.QCShell) baut den WebSocket zusätzlich selbst auf und nennt die Antwortzeile. Adressen und Schlüssel erscheinen nie. */
+  const ra = []; let raNo = false;
+  if (RA) { const st = async u => { try { return "HTTP " + (await fetch(u, { cache: "no-store" })).status; } catch (e) { return "Fehler (" + e.name + ")"; } };
+    const wq = "/quad/ws?authorization=" + encodeURIComponent(b64(cfg.user + ":" + cfg.pass));
+    const k = RA.key, s1 = await st(hsU("/?probe=" + Date.now())); raNo = s1 === "HTTP 401" || s1 === "HTTP 403";
+    /* Form des Schlüssels, nie der Schlüssel selbst: Länge nur grob – ein kurzer Wert spricht für den Aktivierungscode statt des Schlüssels. */
+    ra.push("Schlüssel: " + (k.length < 12 ? "kürzer als 12 Zeichen" : k.length <= 24 ? "12 bis 24 Zeichen" : k.length <= 48 ? "25 bis 48 Zeichen" : "länger als 48 Zeichen")
+      + ", Sonderzeichen " + (/[^A-Za-z0-9]/.test(k) ? "ja" : "nein") + ", Leerzeichen " + (/\s/.test(k) ? "ja" : "nein") + " · Fernzugriffs-ID: " + RA.id.length + " Zeichen");
+    ra.push("Fernzugriff, Abruf mit Schlüssel: " + s1);
+    if (raNo && /[^A-Za-z0-9]/.test(k)) ra.push("Fernzugriff, Abruf mit Schlüssel ohne Kodierung der Sonderzeichen: " + await st("/?probe=" + Date.now() + "&sdaAKey=" + k.replace(/[\s#&]/g, encodeURIComponent)));
+    ra.push("Fernzugriff, Abruf ohne Schlüssel: " + await st("/?probe=" + Date.now()));
+    ra.push("QuadClient-Daten ohne Anmeldung: " + await st(hsU("/quad/client/quad_plugin.xml?probe=" + Date.now())));
+    ra.push("WebSocket-Adresse als gewöhnlicher Abruf: " + await st(hsU(wq)));
+    if (window.QCShell && QCShell.wsProbe) for (const [v, t] of [["plain", "ohne Origin"], ["origin", "mit Origin"], ["deflate", "mit Origin und Kompression"], ["http", "über Port 80 des HS (Prüfart h)"]])
+      try { ra.push("WebSocket-Aufbau durch die App, " + t + ": " + raHide(String(QCShell.wsProbe(raKey(wq), v))).split(cfg.pass || "\u0000").join("…")); } catch (e) { ra.push("WebSocket-Aufbau durch die App, " + t + ": Fehler (" + e.name + ")"); }
+  }
+  /* Gemerktes Passwort nur verwerfen, wenn der HomeServer die Anmeldung wirklich gesehen haben kann (sonst meldet jedes
+     Neuladen wieder an und verlängert seine Sperre). In der Android-App bleibt es, wenn er gar nicht erreichbar war – unterwegs
+     ohne Netz, Fernzugriff lehnt ab –, sonst müsste man es nach jedem Funkloch neu eingeben (v0.9.70). Im Browser wie bisher. */
+  if (SHELL < 5 || (up && !raNo)) store.set("login", { host: cfg.host, user: cfg.user });
   if (my !== connT || gotHello) return;
   const link = "Unten „die HS-Adresse öffnen“ antippen, die Warnung bestätigen, hierher zurück und erneut verbinden.";
-  const msg = !up ? "Der HomeServer ist unter dieser Adresse nicht erreichbar. Entweder stimmt die Adresse nicht (nur IP oder Name, Port nur wenn nicht 443), oder dieser Browser hat das Zertifikat des HomeServers noch nicht bestätigt. " + link
+  const msg = RA && raNo ? "Der Fernzugriff von Gira nimmt den Authentifizierungsschlüssel nicht an (Authentication required). Der HomeServer wurde gar nicht erreicht. Bitte im Gira Geräteportal beim Gira S1 unter „Fernzugriff“ prüfen: Gibt es einen Applikationszugang, und ist sein Authentifizierungsschlüssel („Bearbeiten“) vollständig eingetragen? Der Aktivierungscode der Gira-App ist nicht der Schlüssel. Danach den Schlüssel unter „Fernzugriff über Gira S1 …“ neu eintragen."
+    : RA ? "Über den Fernzugriff (Gira S1) kam keine Anmeldung zustande. Unten steht eine Diagnose: Sie zeigt, ob der Fernzugriff Abrufe annimmt (ID und Schlüssel) und woran der WebSocket scheitert. Bitte den Text kopieren und mitschicken."
+    : !up ? "Der HomeServer ist unter dieser Adresse nicht erreichbar. Entweder stimmt die Adresse nicht (nur IP oder Name, Port nur wenn nicht 443), oder dieser Browser hat das Zertifikat des HomeServers noch nicht bestätigt. " + link
     : kind === "timeout" ? "Der HomeServer ist erreichbar, antwortet aber nicht auf die Anmeldung. Meist ist der Benutzername oder das Passwort falsch, oder der HS sperrt nach einem Fehlversuch: 2 Minuten warten und dann genau einmal neu versuchen."
     : "Der HomeServer ist erreichbar, hat die Anmeldung aber abgelehnt. Bitte prüfen: 1. Benutzername und Passwort (Groß-/Kleinschreibung). Es muss ein Benutzer sein, mit dem auch der Gira QuadClient funktioniert – nicht der Zugang für den Experten. 2. Nach einem Fehlversuch sperrt der HS kurz: 2 Minuten warten und dann genau einmal neu versuchen.";
   fail(msg);
@@ -972,16 +1045,16 @@ async function loginDiag(kind, ev) {
   const esc2 = s => s.split(host).join("<HS>").split(hn).join("<HS>");
   $("ldiag").textContent = [
     "QC-Client " + VERSION + " · " + new Date().toLocaleString("de-DE"),
-    "Seite: " + (location.protocol === "file:" ? "lokal geöffnet (Datei)" : location.protocol + " " + (same ? "vom HomeServer selbst" : "von anderer Adresse") + " · Pfad " + location.pathname),
+    "Seite: " + (location.protocol === "file:" ? "lokal geöffnet (Datei)" : location.protocol + " " + (same ? "vom HomeServer selbst" : RA ? "über Fernzugriff (Gira S1, Prüfart " + RA.val + ")" : "von anderer Adresse") + " · Pfad " + location.pathname),
     "Adresse: " + (/^[\d.]+$/.test(hn) ? "IP" : "Name") + ", Port " + (port || "nicht angegeben (443)"),
     "HTTPS-Abruf: " + (up ? "erreichbar" : "NICHT erreichbar (Adresse, Netz oder Zertifikat)") + " nach " + upMs + " ms",
-    quad ? "QuadClient-Daten ohne Anmeldung: " + quad : "",
+    quad ? "QuadClient-Daten ohne Anmeldung: " + quad : "", ...ra,
     "WebSocket: " + (kind === "timeout" ? "offen, aber keine Antwort nach 10 s" : "geschlossen, Code " + (ev && ev.code) + (ev && ev.reason ? " („" + ev.reason + "“)" : "") + ", " + (ev && ev.wasClean ? "sauber" : "nicht sauber") + ", nach " + ms + " ms"),
     "Benutzername: " + cfg.user.length + " Zeichen, Sonderzeichen " + odd(cfg.user) + ", Leerzeichen am Rand " + sp(cfg.user),
     "Passwort: " + (cfg.pass ? "eingegeben" : "LEER") + ", Sonderzeichen " + odd(cfg.pass) + ", Leerzeichen am Rand " + sp(cfg.pass),
     "Browser: " + navigator.userAgent,
     "Protokoll:", ...$("log").textContent.split("\n").filter(Boolean).slice(0, 8).reverse().map(l => "  " + esc2(l))
-  ].filter(Boolean).join("\n");
+  ].filter(Boolean).map(l => RA ? raHide(l).split(RA.key).join("…").split(location.host).join("<Fernzugriff>") : l).join("\n");
   $("ldiagbox").classList.remove("hidden");
 }
 function fail(msg) {
@@ -1026,7 +1099,7 @@ async function onMsg(ev) {
 }
 const hash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ":" + h; };
 async function fetchProject() {
-  const r = await fetch("https://" + cfg.host + "/quad/client/client_project.xml?" + sid);
+  const r = await fetch(hsU("/quad/client/client_project.xml?" + sid));
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.text();
 }
@@ -1367,7 +1440,7 @@ async function timerMeta() {
   if (TMETA) return TMETA;
   const key = "tmeta." + cfg.host + "." + projId, c = store.get(key, null);
   if (c) return TMETA = c;
-  const get = async n => { const r = await fetch("https://" + cfg.host + "/quad/client/" + n + "?" + sid); if (!r.ok) throw new Error(n + ": HTTP " + r.status); return r.text(); };
+  const get = async n => { const r = await fetch(hsU("/quad/client/" + n + "?" + sid)); if (!r.ok) throw new Error(n + ": HTTP " + r.status); return r.text(); };
   // Vorlagen liegen je Design in einem Unterordner; der Original-QC holt design_4 (verifiziert). Andere Designs als Rückfall.
   const tpl = async () => { let err; for (const d of ["design_4", "design_0", "design_1", "design_2", "design_3", "design_5"])
     try { return await get(d + "/client_templates.xml"); } catch (e) { err = e; } throw err; };
@@ -1582,7 +1655,7 @@ function renderHost(h) { if (!h || !h.plug || !h.plug.data) return; RBODY = h.bo
 const clSub = (prev, title, next, mid = "") => `<div class="cl-sub"><button data-pa="${prev[0]}" ${prev[1] === undefined ? "disabled" : ""} data-d="${prev[1] ?? ""}" class="cl-sa" style="left:0">${svg("left")}</button>${mid}
   <div class="cl-st">${title}</div><button data-pa="${next[0]}" ${next[1] === undefined ? "disabled" : ""} data-d="${next[1] ?? ""}" class="cl-sa" style="left:623px">${svg("right")}</button></div>`;
 async function hsGet(path) {
-  const r = await fetch("https://" + cfg.host + path + "?" + sid);
+  const r = await fetch(hsU(path + "?" + sid));
   if (!r.ok) throw new Error(path.split("/").pop() + ": HTTP " + r.status);
   return hsText(await r.arrayBuffer());
 }
@@ -1636,7 +1709,7 @@ function plugHost(body) {                                        // Anzeigeort a
   return h;
 }
 plugHost($("pbody"));
-const hsUrl = path => "https://" + cfg.host + path + "?" + sid;
+const hsUrl = path => hsU(path + "?" + sid);
 
 /* ---------------- Gira-Addins (v0.9.42, Versuch hinter Schalter) ----------------
    Ab Experte 4.13 liegt zu manchen Plugin-Klassen ein „Addin“ auf dem HS: eine Webseite unter /opt/hsfsweb/widgets/<addinId>/,
@@ -1682,7 +1755,7 @@ async function addinStart(h, P0, pi, A, host) {
   const rp = arr((dp.repeats || {}).repeat);
   if (rp.length && rp[0]["@id"]) { c[rp[0]["@id"]] = rp.length; rp.forEach((r, i) => addinCfg(arr(r.entry), c, r["@id"] + "." + i + ".", cos)); }
   const f = document.createElement("iframe"); f.className = "addin-ifr"; f.title = P0.title; f.setAttribute("sandbox", "allow-scripts");
-  f.src = "https://" + cfg.host + "/opt/hsfsweb/widgets/" + encodeURIComponent(A.id) + "/index.html?cache=" + encodeURIComponent(A.ver) + "&culture=de";
+  f.src = hsU("/opt/hsfsweb/widgets/" + encodeURIComponent(A.id) + "/index.html?cache=" + encodeURIComponent(A.ver) + "&culture=de");
   const a = P0.addin = { f, c, cos, n: 0, up: false, A, tries: 0 };
   h.body.classList.toggle("cl-raw", !!h.classic); h.body.innerHTML = ""; h.body.appendChild(f);
   a.hs = setInterval(() => {                                     // Handshake, bis das Addin antwortet; sonst zurück zum eigenen Plugin
@@ -1708,7 +1781,7 @@ async function addinMsg(h, P, m) {                               // Anfrage des 
       if (d.scope === "Device") { if (d.value == null) store.del(dev(d.key)); else store.set(dev(d.key), String(d.value)); return true; }
       log("··", "Addin " + a.A.id + ": Speichern für alle (auf dem HS) macht der Client noch nicht"); return false;
     case "get-icon": { const n = String(d.name || "").replace(/\.xaml$/, ""); if (!/^[\w.\-]+$/.test(n)) return "";
-      try { const r = await fetch("https://" + cfg.host + "/opt/hsfsweb/icons/" + n + ".svg"); return r.ok ? await r.text() : ""; } catch (e) { return ""; } }
+      try { const r = await fetch(hsU("/opt/hsfsweb/icons/" + n + ".svg")); return r.ok ? await r.text() : ""; } catch (e) { return ""; } }
     case "load-data": log("··", "Addin " + a.A.id + ": Archivdaten (" + d.type + ") liefert der Client noch nicht"); return { type: d.type, payload: { hasError: true } };
     case "navigation-request": if (d.requestType === "Leave" && h === HOSTS[0]) closePlug(); return undefined;
     case "custom-message": return false;
@@ -2735,8 +2808,8 @@ function efDemoOff() { HOSTS.forEach(h => { if (h.plug && efCls(h.plug.cls) && h
    <cmd text tag op value>: op „set“ = Wert senden, „toggle“ = aktuell ≠ 0 -> 0, sonst Wert
    Bilder vom HS selbst (Endpunkt): in der Einzelansicht fast live – nächstes Bild, sobald das vorige da ist (höchstens CAM_FPS/s). */
 const CAM_FPS = 5;
-const camSrc = (u, bust) => u ? u + (bust ? (u.includes("?") ? "&" : "?") + "_t=" + Date.now() : "") : "";
-const camLocal = u => { try { const x = new URL(u, location.href); return x.hostname === cfg.host && x.protocol === "https:"; } catch (e) { return false; } };
+const camSrc = (u, bust) => u ? raMap(u + (bust ? (u.includes("?") ? "&" : "?") + "_t=" + Date.now() : "")) : "";   // v0.9.69: im Fernzugriff umgeschrieben
+const camLocal = u => { try { const x = new URL(u, location.href); return (x.hostname === cfg.host || (!!RA && x.host === location.host)) && x.protocol === "https:"; } catch (e) { return false; } };
 /* Kamera-Proxy (Logikbaustein 14783): Kamera mit Anmeldung über https://<HS>/kamera/<name>.jpg|.mjpg?k=<Schlüssel>.
    Zuordnung über den Namen: Plugin „Einfahrt“ = Baustein „einfahrt“ (klein, ä→ae, nur Buchstaben/Ziffern). */
 const camNorm = s => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "");
@@ -3187,11 +3260,39 @@ function prepare() {
   for (const el of Object.values(P_.els)) if (el.kind === "tunable_white") { el.internal_br = el.kos.slot_control_br; el.internal_ct = el.kos.slot_control_ct; }
 }
 let startApplied = false;
+/* v0.9.71 – „Da weitermachen, wo man war“: Lädt die Seite neu (die Android-App wechselt zwischen lokal und Fernzugriff, die App
+   kommt aus dem Hintergrund, der Browser lädt neu), öffnet sie wieder dieselbe Seite an derselben Stelle statt der Startseite.
+   Gemerkt werden Seite, Blätter-Stand und Verlauf der klassischen Ansicht, das offene Plugin und die Rollposition – solange
+   der Stand höchstens 30 Minuten alt ist. Danach gilt wie bisher die eingestellte Startseite. */
+const RESUME_MS = 30 * 60000;
+let resumeLast = "", resumeY = null;
+function resumeSave(touch) {
+  if (!startApplied || !P_ || $("app").classList.contains("hidden")) return;
+  const s = { cur, page: CL.page, pid: CL.pid || null, top: CL.top[cur] || 0, hist: (CL.hist || []).slice(-10), y: Math.round(window.scrollY || 0) }, j = JSON.stringify(s);
+  if (j === resumeLast && !touch) return;
+  resumeLast = j; s.t = Date.now(); store.set("resume", s);
+}
+function resumeLoad() {
+  const s = store.get("resume", null);
+  if (!s || !s.cur || !(Date.now() - s.t < RESUME_MS) || !viewData(s.cur)) return false;
+  cur = s.cur; CL.hist = Array.isArray(s.hist) ? s.hist.filter(v => viewData(v)) : []; CL.top[cur] = +s.top || 0;
+  if (s.page === "plug" || s.page === "left") CL.page = s.page;
+  if (s.pid) CL.pid = s.pid;
+  resumeY = +s.y || 0;
+  log("··", "weiter auf der zuletzt geöffneten Seite");
+  return true;
+}
+let resumeScrollT = null;
+window.addEventListener("scroll", () => { clearTimeout(resumeScrollT); resumeScrollT = setTimeout(resumeSave, 400); }, { passive: true });
+document.addEventListener("visibilitychange", () => { if (document.hidden) resumeSave(true); });
+setInterval(() => { if (!document.hidden) resumeSave(true); }, 60000);
 function showApp() {
   if (!KOIX) prepare();
-  if (!startApplied) { startApplied = true; const st = store.get("start", "m"); if (st === "m" && P_.menu && P_.menu.length) cur = "m:0"; else if (st === "fav") cur = "fav"; }
+  if (!startApplied) { startApplied = true; const st = store.get("start", "m");
+    if (resumeLoad()) { /* Stand von eben */ } else if (st === "m" && P_.menu && P_.menu.length) cur = "m:0"; else if (st === "fav") cur = "fav"; }
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
   buildNav(); renderView(); clShow(CLASSIC);
+  if (resumeY !== null) { const y = resumeY; resumeY = null; if (y > 0) setTimeout(() => window.scrollTo(0, y), 60); }
 }
 function count(items) { return items.filter(i => P_.els[i.ref] && P_.els[i.ref].kind !== "spacer").length; }
 function buildNav() {
@@ -3208,7 +3309,8 @@ function buildNav() {
   { const sb = document.querySelector('#cl-sys [data-sysa="efart"]'); if (sb) sb.textContent = "Energiefluss: " + (EF_ART === "tech" ? "technisch" : "verspielt"); }
   $("cl-ver").textContent = "QC-Client v" + VERSION;                                   // v0.9.47: Version auch im System-Menü der klassischen Ansicht
   { const cp = store.get("camproxy", null), sb = document.querySelector('#cl-sys [data-sysa="camproxy"]'); if (sb) sb.textContent = "Kamera-Proxy: " + (cp && cp.url ? "eingerichtet" : "aus");
-    sy += `</div><div class="sgrp"><button class="srow go" id="cpbtn" type="button">Kamera-Proxy: ${cp && cp.url ? "eingerichtet" : "aus"}</button></div>`; }
+    sy += `</div><div class="sgrp"><button class="srow go" id="cpbtn" type="button">Kamera-Proxy: ${cp && cp.url ? "eingerichtet" : "aus"}</button>`
+      + (RA_BTN ? `<button class="srow go" id="rabtn" type="button">Fernzugriff über Gira S1 …</button>` : "") + `</div>`; }
   if (P_.menu && P_.menu.length) h += `<button data-v="m:0">Menü<span></span></button>`;
   h += `<button data-v="fav">Favoriten<span>${favs.size}</span></button>`;
   for (const f of P_.floors) {
@@ -3217,8 +3319,9 @@ function buildNav() {
   }
   if (P_.trades.length) { h += `<div class="fl">Gewerke</div>`; for (const t of P_.trades) h += `<button data-v="t:${t.id}">${esc(t.name)}<span>${count(t.items)}</span></button>`; }
   $("nav").innerHTML = h;
-  $("sysbody").innerHTML = sy; $("sysinfo").textContent = "HS Client v" + VERSION + " · " + cfg.host;   // v0.9.66: Einstellungen im System-Blatt statt in der Seitenleiste
+  $("sysbody").innerHTML = sy; $("sysinfo").textContent = "HS Client v" + VERSION + " · " + cfg.host + (RA ? " · Fernzugriff (Gira S1)" : "");   // v0.9.66: Einstellungen im System-Blatt statt in der Seitenleiste
   $("startsel").onchange = e => store.set("start", e.target.value);
+  if ($("rabtn")) $("rabtn").onclick = raDlg;
   // v0.9.67: Größe – beim Ziehen nur die Zahl, angewandt wird beim Loslassen (sonst wandert der Regler unter dem Finger weg)
   $("zmsel").oninput = e => { $("zm0").textContent = zmTxt(+e.target.value); };
   $("zmsel").onchange = e => { zmSet(e.target.value, true); $("zm0").textContent = zmTxt(ZM_P); };
@@ -3242,7 +3345,7 @@ function viewData(v) {
 }
 function renderView() {
   if (!P_) return;
-  setTimeout(clRender, 0);
+  setTimeout(clRender, 0); setTimeout(resumeSave, 0);
   if (!cur) cur = favs.size ? "fav" : "";
   if (cur === "m") cur = "m:0";
   let v = cur ? viewData(cur) : null;
@@ -3580,6 +3683,7 @@ function clShow(on) {
 }
 function clRender() {
   if (!CLASSIC || $("classic").classList.contains("hidden") || !P_) return;
+  setTimeout(resumeSave, 0);
   const L = clLeft(); $("cl-title").textContent = L.title; $("cl-left").innerHTML = L.html;
   if (clPhone()) { $("cl-q1c").innerHTML = clPhoneSel(); clPhoneOpen(); }
   else [1, 2].forEach(q => { $("cl-q" + q + "c").innerHTML = clQuad(q); clQuadOpen(q); });
@@ -3937,6 +4041,39 @@ $("cl-left").addEventListener("contextmenu", e => { if (e.target.closest(".cl-z"
 $("cl-left").addEventListener("click", e => { const p = e.target.closest(".cl-open"); if (p) clCard(p.dataset.ref); });
 $("clcardx").onclick = () => $("clcard").close();
 window.addEventListener("resize", () => { if (CLASSIC && !$("classic").classList.contains("hidden") && clScale()) clRender(); });
+/* v0.9.69: Adresse für den Fernzugriff bilden (Schema der Gira Remote Access API). u = HTTPS ohne Zertifikatsprüfung –
+   der HomeServer hat in aller Regel ein selbst erstelltes Zertifikat. */
+function raLink(host, id, key, path) {
+  const hn = host.replace(/:\d+$/, ""), port = (host.match(/:(\d+)$/) || [])[1], rid = String(id).toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!hn || !rid || !key) return "";
+  return "https://" + hn.replace(/\./g, "-") + "-u" + (port && port !== "443" ? port : "") + "-" + rid + ".httpaccess.net" + path + "?sdaAKey=" + encodeURIComponent(key);
+}
+/* v0.9.70: Der Einstieg steht sichtbar auf der Willkommen-Seite und im System-Blatt. In der Android-App (Hülle ab a3,
+   am User-Agent „QC-Client-Android/3“ erkannt) öffnet er die Seite „Fernzugriff“ der App: Die Hülle fängt den Aufruf von
+   /qc-app/fernzugriff ab. Ältere Hüllen kennen den Pfad nicht, dort gibt es den Knopf nicht. */
+const RA_APP = SHELL >= 3;
+const RA_BTN = RA_APP || (!RA && !/QC-Client-Android/.test(navigator.userAgent));
+function raDlg() {
+  if (RA_APP) { location.href = "/qc-app/fernzugriff"; return; }
+  const hs = (cfg && cfg.host) || $("lhost").value.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+  const d = $("radlg"), path = location.protocol === "https:" && location.hostname === hs.replace(/:\d+$/, "") ? location.pathname : "/opt/hs-client/qc.html";
+  const upd = () => { $("raurl").value = raLink(hs, $("raid").value.trim(), $("rakey").value.trim(), path);
+    $("raerr").textContent = hs ? "" : "Bitte zuerst die Adresse des HomeServers eintragen."; };
+  $("raid").value = ""; $("rakey").value = ""; upd(); $("raid").oninput = $("rakey").oninput = upd;
+  $("racopy").onclick = async () => { const u = $("raurl").value; if (!u) { $("raerr").textContent = "Bitte Fernzugriffs-ID und Schlüssel eintragen."; return; }
+    try { await navigator.clipboard.writeText(u); $("raerr").textContent = "Kopiert."; } catch (e) { $("raurl").type = "text"; $("raurl").select(); $("raerr").textContent = "Adresse ist markiert – bitte kopieren."; } };
+  d.onclose = $("raform").onsubmit = () => { $("raid").value = $("rakey").value = $("raurl").value = ""; $("raurl").type = "password"; };   // sofort leeren, nicht erst beim close-Ereignis
+  if ($("sysdlg").open) $("sysdlg").close();
+  d.showModal();
+}
+if (RA_BTN) { $("lrabtn").classList.remove("hidden"); $("lrabtn").onclick = raDlg; }
+/* v0.9.70: kleines Zeichen in der Kopfzeile beider Ansichten – Haus = direkt im Netz, Wolke = über den Gira S1.
+   Der Weg steht mit dem Laden der Seite fest (RA) und ändert sich bis zum nächsten Start nicht. */
+{ const t = RA ? "Verbunden über den Gira S1 (Fernzugriff)" : "Direkt im Netz verbunden (lokal)";
+  const ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + (RA ? '<path d="M7 18.5a4.5 4.5 0 0 1-.7-8.95A6 6 0 0 1 18 10.6a4 4 0 0 1-.5 7.9z"/>' : '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>') + "</svg>";
+  for (const id of ["connic", "cl-conn"]) { const e = $(id); e.innerHTML = ic; e.dataset.c = RA ? "s1" : "lokal"; e.title = t; e.setAttribute("aria-label", t); }
+  $("connic").onclick = () => $("sysbtn").click(); }
 $("bnow").onclick = connectNow;
 /* ☰: am Handy klappt die Seitenleiste auf, am großen Bildschirm wird sie aus-/eingeblendet (wird gemerkt) */
 const navMobile = () => document.documentElement.classList.contains("nar");   // v0.9.67: folgt der eingestellten Größe
@@ -3991,7 +4128,13 @@ document.addEventListener("visibilitychange", () => {   // nach Standby sofort n
 (function init() {
   const def = location.protocol === "https:" && location.hostname ? location.hostname : "";
   $("lver").textContent = "v" + VERSION; $("lhost").value = cfg.host || def; $("luser").value = cfg.user || "";
+  if (RA) {                                                    // v0.9.69 Fernzugriff: Die Adresse des HS steht in der Adresse der Seite
+    $("lhost").value = RA.host; $("lhost").readOnly = true; $("lra").classList.remove("hidden"); $("lcert").parentElement.classList.add("hidden");
+    const cb = document.querySelector('[data-clr="lhost"]'); if (cb) cb.style.display = "none";
+    if (!RA.key) { $("lmsg").className = "msg err"; $("lmsg").textContent = "Fernzugriff: In der Adresse fehlt der Authentifizierungsschlüssel (sdaAKey)."; return; }
+  }
   $("lcert").href = "https://" + ($("lhost").value || location.hostname || "homeserver") + "/";
+  if (SHELL >= 5 && !cfg.user) $("lremember").checked = true;   // in der App ist „merken“ vorgewählt: der Speicher gehört nur der App
   if (cfg.pass) { $("lpass").value = cfg.pass; $("lremember").checked = true; $("lform").requestSubmit(); }
 })();
 </script>

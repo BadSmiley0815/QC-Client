@@ -52,6 +52,34 @@ Voraussetzung: Android 8 oder neuer mit aktuellem „Android System WebView“.
 
 Adresse später ändern: lange auf das App-Symbol drücken → „Adresse ändern“.
 
+### Fernzugriff über den Gira S1
+
+Nach der Adresse fragt die App in einem zweiten Schritt nach dem Fernzugriff (überspringbar). Später steht er
+auf der Willkommen-Seite und im Blatt „System“ unter „Fernzugriff über Gira S1 …“. Einzutragen sind die
+Fernzugriffs-ID des Geräts und ein **Authentifizierungsschlüssel**. Antwortet der HomeServer im Netz nicht,
+verbindet die App über `httpaccess.net` (Gira Remote Access API); zu Hause bleibt es bei der direkten
+Verbindung, und die App wechselt selbst, wenn man das WLAN verlässt oder betritt.
+
+**So kommt man an den richtigen Schlüssel**
+
+1. Im Gira Geräteportal anmelden und den Gira S1 (oder ise Remote Access) öffnen.
+2. Die **Fernzugriffs-ID** steht dort beim Gerät.
+3. Unter **„Applikationszugänge“** einen Zugang anlegen (Name frei, z. B. „QC-Client“).
+4. In der Zeile dieses Zugangs rechts auf **„…“** tippen → **„Bearbeiten“**. Dort steht der
+   **Authentifizierungsschlüssel** – diesen kopieren und in der App eintragen.
+
+Nicht gemeint ist der **Aktivierungscode**, den das Portal beim Anlegen anzeigt: Er ist kurz, gilt
+24 Stunden und ist für die Gira-App gedacht. Trägt man ihn ein, lehnt der Fernzugriff alles mit
+„Authentication required“ (HTTP 401) ab; die App meldet dann, dass der Schlüssel nicht angenommen wird.
+
+Der Schlüssel ist ein Zugangsgeheimnis: Er liegt nur im privaten Speicher der App, wird nicht wieder angezeigt
+und steht nie im Protokoll. „Fernzugriff abschalten“ löscht ID und Schlüssel; den Zugang selbst sperrt man im
+Geräteportal.
+
+Stand der Prüfung: Anmeldung, Menü und Werte liefen an einem Pixel 9 über einen ise Remote Access im
+Mobilfunknetz. An einem Gira S1 selbst hat es noch niemand ausprobiert; Schalten, Kamerabilder und Plugins
+über den Fernzugriff sind ungeprüft.
+
 Updates: neue APK einfach darüber installieren; Anmeldung und Einstellungen bleiben erhalten,
 solange die APK mit demselben Schlüssel signiert ist (siehe unten).
 

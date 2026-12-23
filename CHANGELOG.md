@@ -3,6 +3,34 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.72 – Uhr-Symbol dezenter
+- **Geändert:** In „Klassisch“ ist das Uhr-Symbol der Zeitschaltuhr in der dritten Spalte kleiner (18 statt 26 px), dünner gezeichnet und bei „Uhr aus“ gedämpft rot statt kräftig rot. Grün = aktiv, rot = aus bleibt; die Tippfläche ist so groß wie bisher. In „Modern“ war das Symbol schon klein und grau und bleibt unverändert.
+- Anleitung: In `android/README.md` steht jetzt Schritt für Schritt, wo im Gira Geräteportal der Authentifizierungsschlüssel für den Fernzugriff zu finden ist – und dass der Aktivierungscode nicht gemeint ist.
+- Tests: Der Wetter-Test „7 Tage ab Heute“ schlug kurz nach Mitternacht fehl, weil der nachgebaute Wetterdienst die Tage in UTC statt in Ortszeit bildete. Der Fehler lag im Test, nicht im Client.
+- Geprüft am nachgebauten HomeServer im Browser (Bild angesehen). Am echten Gerät nicht ausprobiert.
+
+## 0.9.71 – Nach dem Neuladen da weitermachen, wo man war
+- **Neu:** Lädt die Seite neu, öffnet der Client wieder dieselbe Seite an derselben Stelle statt der Startseite: Seite, Blätter-Stand und Verlauf („zurück“) der klassischen Ansicht, das offene Plugin am Handy und die Rollposition in „Modern“. Das gilt, solange der Stand höchstens 30 Minuten alt ist; danach gilt wie bisher die eingestellte Startseite.
+- Anlass: In der Android-App lädt die Seite neu, wenn sie zwischen „direkt im Netz“ und „Fernzugriff“ wechselt (WLAN verlassen oder betreten). Danach stand man jedes Mal im Menü.
+- Das Protokoll nennt bei „getrennt“ jetzt, nach wie vielen Sekunden die Verbindung abbrach – damit lässt sich belegen, ob ein Abbruch nach festem Leerlauf kommt. Einen solchen Abbruch über den Fernzugriff hat bisher niemand beobachtet; die Aufnahme zeigte nur den Wechsel der Verbindung.
+- Geprüft am nachgebauten HomeServer im Browser. Am echten Gerät nicht ausprobiert.
+
+## 0.9.70 – Fernzugriff sichtbar einrichten
+- **Neu:** „Fernzugriff über Gira S1 …“ steht jetzt als Knopf auf der Willkommen-Seite unter „Verbinden“ und weiter im Blatt „System“. Im Browser bildet er wie bisher die Adresse für unterwegs, jetzt auch schon vor der Anmeldung.
+- **Neu:** In der Android-App (Hülle a3) öffnet derselbe Knopf die eigene Seite „Fernzugriff über Gira S1“ der App; sie ist außerdem Schritt 2 der Einrichtung – siehe [`android/CHANGELOG.md`](android/CHANGELOG.md).
+- **Neu:** Ein kleines Zeichen in der Kopfzeile beider Ansichten zeigt den Weg der Verbindung: Haus = direkt im Netz, Wolke (grün) = über den Gira S1. In „Modern“ öffnet ein Tipp darauf das Blatt „System“.
+- **Neu (Android-App):** Die Anmeldung muss nur noch einmal eingegeben werden – sie und die Einstellungen gelten für beide Wege, direkt im Netz und über den Fernzugriff. Das gemerkte Passwort wird nicht mehr verworfen, wenn der HomeServer bei einem Fehlversuch gar nicht erreichbar war (Funkloch, Fernzugriff lehnt ab).
+- **Neu:** Scheitert die Anmeldung über den Fernzugriff, nennt die Diagnose jetzt den Status der Abrufe mit und ohne Schlüssel und – in der Android-App – die Antwort auf den WebSocket-Aufbau in vier Varianten (ohne/mit Origin, mit Kompression, über Port 80 des HomeServers). Anlass: Am ersten echten Gira S1 lud die Seite, der WebSocket brach aber mit Code 1006 ab. Die Diagnose zeigte dort: Der Fernzugriff lehnt schon den einfachen Abruf mit HTTP 401 ab, also den Schlüssel – die App sagt das jetzt im Klartext und nennt grob die Form des Schlüssels (nie den Schlüssel). Eingetragen war der Aktivierungscode statt des Authentifizierungsschlüssels (Geräteportal → Applikationszugänge → „…“ beim Zugang). Schlüssel, Anmeldung und Adressen stehen nicht in der Diagnose.
+- Geprüft am nachgebauten HomeServer im Browser; die Seite der App und der Knopf auf der Willkommen-Seite zusätzlich im Android-Emulator. **Am echten Gerät bestätigt (Bildschirmfoto des Nutzers, 24.12.2026):** Android-App auf einem Pixel 9 im Mobilfunknetz, Fernzugriff über ein ise „SMART CONNECT KNX Remote Access“ – Anmeldung klappt, das Menü der Visu lädt, das Zeichen zeigt die Wolke. Nicht ausprobiert: Schalten und Werte über den Fernzugriff, Kamerabilder, Plugins, der Wechsel zwischen lokal und Fernzugriff im laufenden Betrieb, ein Gira S1 selbst.
+
+## 0.9.69 – Fernzugriff über den Gira S1
+- **Neu:** Der Client läuft auch von unterwegs über einen Gira S1, mit der von Gira beschriebenen „Gira Remote Access API“ ([Beschreibung bei Gira](https://partner.gira.de/attachment/Gira_Remote_Access_API_4709_1655189031.pdf)). Wird die Seite über die Fernzugriffs-Adresse (`…httpaccess.net/…?sdaAKey=…`) geöffnet, erkennt der Client das und hängt den Authentifizierungsschlüssel an jeden Abruf und an den WebSocket. Die Adresse des HomeServers steht dann fest in der Anmeldung.
+- **Neu:** Blatt „System“ → „Fernzugriff über Gira S1 …“ bildet aus Fernzugriffs-ID und Schlüssel die Adresse für unterwegs (verdeckt angezeigt, zum Kopieren). Gespeichert wird davon nichts.
+- **Neu:** Android-App (Hülle a2): Fernzugriffs-ID und Schlüssel im Dialog „Adresse des HomeServers“. Antwortet der HomeServer im Netz nicht, verbindet die App über den S1 – siehe [`android/CHANGELOG.md`](android/CHANGELOG.md).
+- Der Schlüssel ist ein Zugangsgeheimnis: Er steht laut Gira zwingend in der Adresse, wird vom Client aber nirgends gespeichert und im Protokoll unkenntlich gemacht.
+- Kamerabilder von Geräten im Heimnetz werden im Fernzugriff auf deren Fernzugriffs-Adresse umgeschrieben (nicht bei Adressen mit Anmeldung). Gira-Addins laden über den Fernzugriff voraussichtlich nicht, weil sie weitere Dateien nachladen.
+- Geprüft am nachgebauten HomeServer im Browser mit erfundener ID und erfundenem Schlüssel. **An einem echten Gira S1 noch nicht ausprobiert** – offen ist insbesondere, ob Anmeldung und WebSocket des HomeServers unverändert durch den Fernzugriff laufen.
+
 ## 0.9.68 – Energiefluss am Handy im Hochformat
 - **Verbessert:** Auf schmalen Anzeigen (Handy, unter 500 px) zeichnet der Energiefluss (180-1 und 99-3) im Hochformat: PV oben, Speicher und Netz in der Mitte, Haus unten. Kreise und Schrift sind dadurch rund 1,7-mal so groß wie bisher, die Plugin-Seite der klassischen Ansicht ist deutlich besser gefüllt. Verbraucher am Haus stehen je drei links und rechts, weitere in Reihen darunter; die Kennzahlen stehen in zwei Spalten. Breite Anzeigen bleiben im Querformat wie bisher.
 - **Korrigiert:** Lange Plugin-Titel in der Auswahlzeile der Handy-Plugin-Seite wurden ohne Auslassungspunkte abgeschnitten. Sie werden jetzt kleiner gesetzt und notfalls mit „…“ gekürzt.

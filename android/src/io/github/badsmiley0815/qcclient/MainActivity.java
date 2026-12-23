@@ -5,28 +5,47 @@
    Herkunft des HomeServers ausgeliefert (https://<HS>/qc-app/qc.html, per shouldInterceptRequest):
    Alle Abrufe an den HS sind damit „gleiche Herkunft“, CORS spielt keine Rolle.
    Das (meist selbst erstellte) Zertifikat des HS bestätigt man einmal; die App merkt sich den
-   SHA-256-Fingerabdruck und lässt danach nur genau dieses Zertifikat zu. */
+   SHA-256-Fingerabdruck und lässt danach nur genau dieses Zertifikat zu.
+
+   a2 – Fernzugriff über den Gira S1 (Gira Remote Access API): Sind Fernzugriffs-ID und Authentifizierungsschlüssel
+   eingetragen und ist der HomeServer im Netz nicht erreichbar, wird die Seite unter
+   https://<IP mit Bindestrichen>-u<Port>-<ID>.httpaccess.net/qc-app/qc.html?sdaAKey=<Schlüssel> ausgeliefert.
+   qc.html erkennt das an der Adresse und hängt den Schlüssel an jeden Abruf. Der Schlüssel liegt nur im privaten
+   Speicher der App (von Sicherung und Geräteumzug ausgenommen) und wird nie angezeigt oder protokolliert.
+
+   a3 – Der Fernzugriff hat eine eigene Seite (askRemote): Schritt 2 der Einrichtung, überspringbar, und später über
+   „Fernzugriff über Gira S1 …“ auf der Willkommen-Seite und im System-Blatt von qc.html. qc.html ruft dazu
+   /qc-app/fernzugriff auf, die Hülle fängt das ab. Erkannt wird die Hülle am User-Agent „QC-Client-Android/3“ –
+   die Zahl dort bei neuen Fähigkeiten der Hülle erhöhen.
+   Der Weg wird auch im laufenden Betrieb neu geprüft (recheck): wenn die App wieder nach vorn kommt und wenn Android
+   einen Netzwechsel meldet. Lokal hat Vorrang; antwortet der HomeServer im Netz zweimal nicht, geht es über den S1. */
 package io.github.badsmiley0815.qcclient;
 
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
 import android.net.http.SslCertificate;
 import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -36,33 +55,55 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.io.InputStream;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 public class MainActivity extends Activity {
     static final String ACTION_SETUP = "io.github.badsmiley0815.qcclient.SETUP";
-    static final String APP_PATH = "/qc-app/qc.html";
-    static final String K_ADDR = "addr", K_PIN = "pin.";
-    static final int BG = 0xFF141716, INK = 0xFFE9ECE9;
+    static final String APP_PATH = "/qc-app/qc.html", RA_PATH = "/qc-app/fernzugriff", STORE_PATH = "/qc-app/store";
+    static final String K_ADDR = "addr", K_PIN = "pin.", K_RA_ID = "ra.id", K_RA_KEY = "ra.key";
+    static final int BG = 0xFF141716, INK = 0xFFE9ECE9, MUTED = 0xFF9AA29D, ACC = 0xFF8AB800, ACC_INK = 0xFF131A00, ERR = 0xFFFF6B5B;
     static final int PROBE = 1, APP = 2;
 
     SharedPreferences prefs;
     WebView web;
     LinearLayout overlay;
     TextView msg;
-    Button bRetry, bAnyway, bAddr;
+    Button bRetry, bAnyway, bAddr, bRemote;
+    Dialog raDialog;             // Seite „Fernzugriff“, solange sie offen ist
 
+    volatile String lanHost;     // der HomeServer im eigenen Netz (bleibt, auch wenn host auf den Fernzugriff zeigt)
+    boolean checking, resumed, switching;
+    final Handler ui = new Handler(Looper.getMainLooper());
+    final Runnable recheckLater = new Runnable() { public void run() { recheck(); } };
+    ConnectivityManager.NetworkCallback netCb;
     volatile String host;        // nur der Name bzw. die IP
     volatile String authority;   // host[:port]
     volatile String startUrl;
     volatile boolean bundled;    // true: Seite aus der App, false: Seite vom HomeServer
+    volatile boolean remote;     // true: über den Gira S1 (httpaccess.net)
+    String pagePath;             // Pfad (und Abfrage) der Seite
+    int port;                    // Port des HomeServers, -1 = Vorgabe (443)
+    int startNo;                 // zählt die Starts: verspätete Antworten der Erreichbarkeitsprüfung verwerfen
     int phase;
     String probeError;
     boolean sslDenied;
@@ -81,6 +122,13 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("qc", MODE_PRIVATE);
         buildUi();
         if (ACTION_SETUP.equals(getIntent().getAction())) askAddress(); else start();
+        try {   // Netzwechsel (WLAN verlassen, WLAN wieder da): Weg neu prüfen
+            netCb = new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(Network n) { ui.removeCallbacks(recheckLater); ui.postDelayed(recheckLater, 1200); }
+                @Override public void onLost(Network n) { ui.removeCallbacks(recheckLater); ui.postDelayed(recheckLater, 1200); }
+            };
+            ((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).registerDefaultNetworkCallback(netCb);
+        } catch (Exception e) { netCb = null; }
     }
 
     @Override
@@ -89,9 +137,13 @@ public class MainActivity extends Activity {
         if (ACTION_SETUP.equals(i.getAction())) askAddress();
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); if (resumed) recheck(); resumed = true; }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        ui.removeCallbacks(recheckLater);
+        if (netCb != null) try { ((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb); } catch (Exception e) { /* war nicht angemeldet */ }
+        web.destroy(); super.onDestroy();
+    }
 
     @Override
     public void onBackPressed() {
@@ -132,6 +184,7 @@ public class MainActivity extends Activity {
         bRetry = button("Erneut versuchen", new View.OnClickListener() { public void onClick(View v) { start(); } });
         bAnyway = button("Trotzdem öffnen", new View.OnClickListener() { public void onClick(View v) { openApp(); } });
         bAddr = button("Adresse ändern", new View.OnClickListener() { public void onClick(View v) { askAddress(); } });
+        bRemote = button("Fernzugriff über Gira S1 …", new View.OnClickListener() { public void onClick(View v) { askRemote(false); } });
         root.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
@@ -145,8 +198,9 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setSupportMultipleWindows(false);           // target=_blank läuft über shouldOverrideUrlLoading
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android");
+        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android/5");   // 3: Seite „Fernzugriff“, 4: Diagnose QCShell.wsProbe, 5: gemeinsamer Speicher /qc-app/store
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        web.addJavascriptInterface(new Bridge(), "QCShell");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
     }
@@ -155,6 +209,7 @@ public class MainActivity extends Activity {
         msg.setText(text);
         bRetry.setVisibility(buttons ? View.VISIBLE : View.GONE);
         bAddr.setVisibility(buttons ? View.VISIBLE : View.GONE);
+        bRemote.setVisibility(buttons ? View.VISIBLE : View.GONE);
         bAnyway.setVisibility(buttons && anyway ? View.VISIBLE : View.GONE);
         overlay.setVisibility(View.VISIBLE);
     }
@@ -170,9 +225,10 @@ public class MainActivity extends Activity {
         String h = u.getHost(), au = u.getEncodedAuthority();
         if (h == null || h.isEmpty() || au == null || au.contains("@")) return false;
         String path = u.getEncodedPath();
-        host = h; authority = au;
+        host = h; lanHost = h; authority = au; port = u.getPort(); remote = false;
         bundled = path == null || path.isEmpty() || path.equals("/");
-        startUrl = "https://" + au + (bundled ? APP_PATH : path + (u.getEncodedQuery() != null ? "?" + u.getEncodedQuery() : ""));
+        pagePath = bundled ? APP_PATH : path + (u.getEncodedQuery() != null ? "?" + u.getEncodedQuery() : "");
+        startUrl = "https://" + au + pagePath;
         return true;
     }
 
@@ -186,17 +242,17 @@ public class MainActivity extends Activity {
         box.setPadding(dp(20), dp(4), dp(20), 0);
         box.addView(in);
         new AlertDialog.Builder(this)
-            .setTitle("Adresse des HomeServers")
+            .setTitle("Schritt 1 von 2 · Adresse des HomeServers")
             .setMessage("IP-Adresse oder Name genügt – der QC-Client steckt in der App.\n\n"
                 + "Wer die Seite lieber vom HomeServer lädt, gibt die ganze Adresse an, "
                 + "z. B. https://…/opt/hs-client/qc.html.")
             .setView(box)
             .setCancelable(false)
-            .setPositiveButton("OK", (d, w) -> {
+            .setPositiveButton("Weiter", (d, w) -> {
                 String a = in.getText().toString().trim();
                 if (!parse(a)) { askAddress(); return; }
                 prefs.edit().putString(K_ADDR, a).apply();
-                start();
+                askRemote(true);
             })
             .setNegativeButton("Abbrechen", (d, w) -> {
                 if (prefs.getString(K_ADDR, null) == null) finish();
@@ -204,11 +260,212 @@ public class MainActivity extends Activity {
             .show();
     }
 
+    /* ---------------- Fernzugriff über den Gira S1 ---------------- */
+    TextView label(LinearLayout box, String text, float size, int color, int top) {
+        TextView t = new TextView(this);
+        t.setText(text); t.setTextSize(size); t.setTextColor(color);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(top);
+        box.addView(t, lp);
+        return t;
+    }
+
+    Button wide(LinearLayout box, String text, boolean primary, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(text); b.setAllCaps(false); b.setTextSize(16); b.setOnClickListener(l);
+        if (primary) { b.setBackgroundColor(ACC); b.setTextColor(ACC_INK); } else { b.setBackgroundColor(0x00000000); b.setTextColor(INK); }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        lp.topMargin = dp(primary ? 22 : 6);
+        box.addView(b, lp);
+        return b;
+    }
+
+    /* Eigene Seite: als Schritt 2 der Einrichtung (wizard, überspringbar) und später über „Fernzugriff über Gira S1 …“.
+       Der gespeicherte Schlüssel wird nie in das Feld geschrieben – „anzeigen“ gilt nur für das gerade Getippte. */
+    void askRemote(final boolean wizard) {
+        if (raDialog != null || isFinishing()) return;
+        final String oldId = prefs.getString(K_RA_ID, "");
+        final boolean hasKey = !prefs.getString(K_RA_KEY, "").isEmpty(), active = hasKey && !oldId.isEmpty();
+        final Dialog d = new Dialog(this, android.R.style.Theme_DeviceDefault_NoActionBar);
+        raDialog = d;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(28), dp(24), dp(24));
+        if (wizard) label(box, "Schritt 2 von 2", 13, MUTED, 0);
+        label(box, "Fernzugriff über Gira S1", 24, INK, 4);
+        label(box, "Damit erreicht die App den HomeServer auch von unterwegs. Zu Hause verbindet sie weiter direkt; "
+            + "antwortet der HomeServer im Netz nicht, geht sie über den Gira S1.", 15, MUTED, 10);
+        label(box, active ? "Der Fernzugriff ist eingerichtet." : "Der Fernzugriff ist nicht eingerichtet.", 15, active ? ACC : MUTED, 14);
+
+        label(box, "Fernzugriffs-ID", 13, MUTED, 20);
+        final EditText id = new EditText(this);
+        id.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        id.setHint("z. B. GI-0123456 oder IS-…"); id.setSingleLine(true); id.setTextColor(INK); id.setHintTextColor(0xFF6B736E);
+        id.setText(oldId);
+        box.addView(id, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        label(box, "Authentifizierungsschlüssel", 13, MUTED, 14);
+        final EditText key = new EditText(this);
+        final int hidden = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        final int shown = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        key.setInputType(hidden); key.setTypeface(android.graphics.Typeface.DEFAULT); key.setSingleLine(true); key.setTextColor(INK); key.setHintTextColor(0xFF6B736E);
+        key.setHint(hasKey ? "gespeichert – leer lassen, um ihn zu behalten" : "aus dem Gira Geräteportal");
+        box.addView(key, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        CheckBox eye = new CheckBox(this);
+        eye.setText("Schlüssel beim Tippen anzeigen"); eye.setTextColor(MUTED); eye.setTextSize(14);
+        eye.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { public void onCheckedChanged(CompoundButton b, boolean on) {
+            int pos = key.getSelectionEnd(); key.setInputType(on ? shown : hidden); key.setTypeface(android.graphics.Typeface.DEFAULT); key.setSelection(Math.max(0, Math.min(pos, key.length()))); } });
+        box.addView(eye);
+        label(box, "Beides steht im Geräteportal beim Gira S1 (oder ise Remote Access) unter „Applikationszugänge“: einen Zugang anlegen "
+            + "und über „Bearbeiten“ den Authentifizierungsschlüssel kopieren. Das ist nicht der Aktivierungscode der Gira-App.", 13, MUTED, 8);
+        final TextView err = label(box, "", 14, ERR, 10);
+
+        wide(box, wizard ? "Weiter" : "Speichern", true, new View.OnClickListener() { public void onClick(View v) {
+            String i = id.getText().toString().trim(), k = key.getText().toString().trim();
+            if (i.isEmpty() && k.isEmpty() && wizard) { closeRemote(); start(); return; }
+            if (i.replaceAll("[^A-Za-z0-9]", "").isEmpty()) { err.setText("Bitte die Fernzugriffs-ID eintragen."); return; }
+            if (k.isEmpty() && !hasKey) { err.setText("Bitte den Authentifizierungsschlüssel eintragen."); return; }
+            SharedPreferences.Editor ed = prefs.edit().putString(K_RA_ID, i);
+            if (!k.isEmpty()) ed.putString(K_RA_KEY, k);
+            ed.apply();
+            closeRemote(); start();
+        } });
+        if (wizard) wide(box, "Überspringen", false, new View.OnClickListener() { public void onClick(View v) { closeRemote(); start(); } });
+        if (active) wide(box, "Fernzugriff abschalten", false, new View.OnClickListener() { public void onClick(View v) {
+            prefs.edit().remove(K_RA_ID).remove(K_RA_KEY).apply(); closeRemote(); start(); } });
+        wide(box, wizard ? "Zurück" : "Abbrechen", false, new View.OnClickListener() { public void onClick(View v) { closeRemote(); if (wizard) askAddress(); } });
+
+        ScrollView sc = new ScrollView(this);
+        sc.setBackgroundColor(BG); sc.setFillViewport(true); sc.setFitsSystemWindows(true);
+        sc.addView(box);
+        d.setContentView(sc);
+        d.setCancelable(true);
+        d.setOnCancelListener(new android.content.DialogInterface.OnCancelListener() { public void onCancel(android.content.DialogInterface x) { raDialog = null; if (wizard) askAddress(); } });
+        d.show();
+    }
+
+    void closeRemote() { Dialog d = raDialog; raDialog = null; if (d != null) d.dismiss(); }
+
+    /* Diagnose für qc.html (window.QCShell.wsProbe): baut den WebSocket zum HomeServer über den Fernzugriff selbst auf und nennt
+       die Antwortzeile – der WebView verrät bei einem gescheiterten WebSocket nur „Code 1006“. Geht ausschließlich an den
+       eigenen Fernzugriffs-Host; Adresse, Schlüssel und Anmeldung kommen in der Antwort nicht vor. Nichts wird gespeichert. */
+    class Bridge {
+        @JavascriptInterface
+        public String wsProbe(String pq, String variant) {
+            if (!remote) return "nur im Fernzugriff";
+            if (pq == null || !pq.startsWith("/quad/ws?") || !pq.matches("[\\x21-\\x7e]+")) return "ungültig";
+            String h = host, key = prefs.getString(K_RA_KEY, "");
+            if ("http".equals(variant)) {
+                String id = prefs.getString(K_RA_ID, "").toLowerCase().replaceAll("[^a-z0-9]", "");
+                h = lanHost.toLowerCase().replace('.', '-') + "-h-" + id + ".httpaccess.net";
+            }
+            SSLSocket s = null;
+            long t0 = System.currentTimeMillis();
+            try {
+                s = (SSLSocket) SSLSocketFactory.getDefault().createSocket();
+                s.connect(new InetSocketAddress(h, 443), 4000);
+                s.setSoTimeout(5000);
+                SSLParameters sp = s.getSSLParameters(); sp.setEndpointIdentificationAlgorithm("HTTPS"); s.setSSLParameters(sp);
+                s.startHandshake();
+                byte[] rnd = new byte[16]; new SecureRandom().nextBytes(rnd);
+                String req = "GET " + pq + " HTTP/1.1\r\nHost: " + h + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: "
+                    + android.util.Base64.encodeToString(rnd, android.util.Base64.NO_WRAP) + "\r\nSec-WebSocket-Version: 13\r\n"
+                    + ("plain".equals(variant) || "http".equals(variant) ? "" : "Origin: https://" + h + "\r\n")
+                    + ("deflate".equals(variant) ? "Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits\r\n" : "")
+                    + "User-Agent: QC-Client-Android\r\n\r\n";
+                s.getOutputStream().write(req.getBytes("ISO-8859-1")); s.getOutputStream().flush();
+                InputStream in = s.getInputStream();
+                StringBuilder sb = new StringBuilder();
+                int c;
+                while (sb.length() < 3000 && sb.indexOf("\r\n\r\n") < 0 && (c = in.read()) >= 0) sb.append((char) c);
+                String head = sb.toString();
+                int e = head.indexOf("\r\n");
+                String out = (e < 0 ? head : head.substring(0, e)).trim();
+                for (String line : head.split("\r\n")) {
+                    String l = line.toLowerCase();
+                    if (l.startsWith("server:") || l.startsWith("content-type:") || l.startsWith("content-length:") || l.startsWith("sec-websocket-extensions:")) out += " · " + line.trim();
+                }
+                if (out.contains(" 101")) {                     // angenommen: kommt auch die Begrüßung des HomeServers an?
+                    s.setSoTimeout(2500);
+                    try { int b = in.read(); out += b < 0 ? " · danach sofort geschlossen" : " · erste Daten kommen an (Rahmen 0x" + Integer.toHexString(b) + ")"; }
+                    catch (IOException x) { out += " · danach keine Daten in 2,5 s"; }
+                } else if (head.indexOf("\r\n\r\n") >= 0) {     // abgelehnt: Anfang des Antworttexts, ohne Geheimnisse
+                    s.setSoTimeout(800);
+                    StringBuilder body = new StringBuilder();
+                    try { while (body.length() < 160 && (c = in.read()) >= 0) body.append(c >= 32 && c < 127 ? (char) c : ' '); } catch (IOException x) { /* genug */ }
+                    String bt = body.toString().trim();
+                    if (!bt.isEmpty()) out += " · „" + bt + "“";
+                }
+                out += " · " + (System.currentTimeMillis() - t0) + " ms";
+                if (!key.isEmpty()) out = out.replace(key, "…").replace(Uri.encode(key), "…");
+                return out.replaceAll("(sdaAKey|authorization)=[^&\\s\"'<>]+", "$1=…").replace(h, "<Fernzugriff>").replace(host, "<Fernzugriff>");
+            } catch (Exception x) {
+                return "Fehler: " + x.getClass().getSimpleName() + " nach " + (System.currentTimeMillis() - t0) + " ms";
+            } finally {
+                if (s != null) try { s.close(); } catch (IOException x) { /* zu */ }
+            }
+        }
+    }
+
     /* ---------------- Start ---------------- */
     void start() {
         if (!parse(prefs.getString(K_ADDR, null))) { askAddress(); return; }
-        showOverlay("Verbinde mit " + authority + " …", false, false);
+        showOverlay(switching ? "Wechsle die Verbindung …" : "Verbinde mit " + authority + " …", false, false);
+        switching = false;
         probeError = null; sslDenied = false;
+        final int no = ++startNo;
+        if (raHost() == null) { startLocal(); return; }
+        /* Fernzugriff eingerichtet: kurz prüfen, ob der HomeServer im Netz antwortet – wenn ja lokal, sonst über den S1. */
+        final String h = lanHost; final int p = port > 0 ? port : 443;
+        new Thread(new Runnable() { public void run() {
+            final boolean local = reachable(h, p);
+            runOnUiThread(new Runnable() { public void run() { if (no != startNo || isFinishing()) return; if (local) startLocal(); else startRemote(); } });
+        } }).start();
+    }
+
+    static boolean reachable(String h, int p) {
+        try { Socket s = new Socket(); s.connect(new InetSocketAddress(h, p), 1500); s.close(); return true; } catch (Exception e) { return false; }
+    }
+
+    /* Im laufenden Betrieb: Passt der Weg noch? Über den S1 verbunden und der HomeServer antwortet wieder im Netz -> lokal
+       (schneller). Lokal verbunden und der HomeServer antwortet zweimal nicht -> über den S1. Nur wenn der Fernzugriff
+       eingerichtet ist und die Seite läuft; die Seite wird dabei neu geladen. */
+    void recheck() {
+        if (checking || phase != APP || isFinishing() || raDialog != null || lanHost == null || overlay.getVisibility() == View.VISIBLE) return;
+        if (prefs.getString(K_RA_ID, "").isEmpty() || prefs.getString(K_RA_KEY, "").isEmpty()) return;
+        checking = true;
+        final int no = startNo; final boolean was = remote; final String h = lanHost; final int p = port > 0 ? port : 443;
+        new Thread(new Runnable() { public void run() {
+            boolean up = reachable(h, p);
+            if (!up && !was) { try { Thread.sleep(500); } catch (InterruptedException e) { /* weiter */ } up = reachable(h, p); }
+            final boolean local = up;
+            runOnUiThread(new Runnable() { public void run() {
+                checking = false;
+                if (no != startNo || isFinishing() || raDialog != null) return;
+                if (local == was) { switching = true; start(); }   // Weg hat sich geändert; qc.html öffnet danach wieder dieselbe Seite
+            } });
+        } }).start();
+    }
+
+    /* <IP mit Bindestrichen>-u<Port>-<ID>.httpaccess.net oder null, wenn kein Fernzugriff eingerichtet ist.
+       u = HTTPS ohne Zertifikatsprüfung (der HomeServer hat in aller Regel ein selbst erstelltes Zertifikat). */
+    String raHost() {
+        String id = prefs.getString(K_RA_ID, "").toLowerCase().replaceAll("[^a-z0-9]", ""), key = prefs.getString(K_RA_KEY, "");
+        if (id.isEmpty() || key.isEmpty() || lanHost == null) return null;
+        return lanHost.toLowerCase().replace('.', '-') + "-u" + (port > 0 && port != 443 ? String.valueOf(port) : "") + "-" + id + ".httpaccess.net";
+    }
+
+    void startRemote() {
+        String rh = raHost();
+        if (rh == null) { startLocal(); return; }
+        remote = true; host = rh; authority = rh;
+        startUrl = "https://" + rh + pagePath + (pagePath.contains("?") ? "&" : "?") + "sdaAKey=" + Uri.encode(prefs.getString(K_RA_KEY, ""));
+        showOverlay("Verbinde über den Fernzugriff (Gira S1) …", false, false);
+        probeError = null; phase = APP;
+        web.loadUrl(startUrl);
+    }
+
+    void startLocal() {
         if (bundled) {
             /* Erst ein echter Abruf beim HS: Dabei meldet der WebView das Zertifikat. Die Zustimmung gilt
                danach für alle Verbindungen zu diesem Server mit diesem Zertifikat, auch für den WebSocket. */
@@ -218,7 +475,7 @@ public class MainActivity extends Activity {
     }
 
     void openApp() {
-        showOverlay("Lade QC-Client …", false, false);
+        showOverlay(remote ? "Verbinde über den Fernzugriff (Gira S1) …" : "Lade QC-Client …", false, false);
         probeError = null;
         phase = APP;
         web.loadUrl(startUrl);
@@ -283,6 +540,11 @@ public class MainActivity extends Activity {
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
             String au = authority;
+            if (STORE_PATH.equals(u.getPath()) && sameHost(u)) return storeRequest(r);
+            if (r.isForMainFrame() && RA_PATH.equals(u.getPath()) && sameHost(u)) {     // falls shouldOverrideUrlLoading nicht gefragt wurde
+                runOnUiThread(new Runnable() { public void run() { askRemote(false); } });
+                return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
+            }
             if (bundled && r.isForMainFrame() && au != null && "https".equals(u.getScheme())
                     && au.equalsIgnoreCase(u.getEncodedAuthority()) && APP_PATH.equals(u.getPath())) {
                 try { return new WebResourceResponse("text/html", "utf-8", getAssets().open("qc.html")); }
@@ -295,6 +557,7 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             if (!r.isForMainFrame()) return false;              // eingebettete Seiten bleiben eingebettet
             Uri u = r.getUrl();
+            if (sameHost(u) && RA_PATH.equals(u.getPath())) { askRemote(false); return true; }   // Knopf „Fernzugriff über Gira S1 …“ in qc.html
             if (sameHost(u)) return false;
             if (phase == APP) {                                 // fremde Seiten (z. B. open-meteo.com) im Browser öffnen
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { /* keine passende App */ }
@@ -322,12 +585,45 @@ public class MainActivity extends Activity {
                     : "HomeServer " + authority + " nicht erreichbar.\n(" + probeError + ")\n\nWLAN an? Adresse richtig?", true, !sslDenied);
             } else if (phase == APP) {
                 if (probeError != null) {
-                    showOverlay("Seite konnte nicht geladen werden.\n(" + probeError + ")", true, false);
+                    showOverlay((remote ? "Fernzugriff über den Gira S1 nicht möglich.\n(" + probeError + ")\n\nInternet an? Fernzugriffs-ID und Schlüssel richtig? S1 online?"
+                        : "Seite konnte nicht geladen werden.\n(" + probeError + ")"), true, false);
                     return;
                 }
                 web.clearHistory();                             // die Probe-Seite soll nicht über „Zurück“ erreichbar sein
                 overlay.setVisibility(View.GONE);
             }
+        }
+    }
+
+    /* Gemeinsamer Speicher für qc.html (Anmeldung, Einstellungen): gilt für beide Wege, direkt und über den Fernzugriff.
+       Liegt im privaten Speicher der App. Nur die eigene Seite kommt heran: Der Aufruf muss sie als Referer nennen –
+       eingebettete fremde Seiten werden abgewiesen (und könnten die Antwort ohnehin nicht lesen). Ohne Kopfzeilen: alles lesen;
+       x-qc-k + x-qc-v: schreiben; x-qc-k + x-qc-d: löschen. */
+    WebResourceResponse storeRequest(WebResourceRequest r) {
+        HashMap<String, String> hd = new HashMap<String, String>();
+        hd.put("Cache-Control", "no-store");
+        String site = null, k = null, v = null, del = null;
+        for (java.util.Map.Entry<String, String> e : r.getRequestHeaders().entrySet()) {
+            String n = e.getKey().toLowerCase();
+            if (n.equals("referer")) site = e.getValue(); else if (n.equals("x-qc-k")) k = e.getValue();
+            else if (n.equals("x-qc-v")) v = e.getValue(); else if (n.equals("x-qc-d")) del = e.getValue();
+        }
+        Uri ref = site == null ? null : Uri.parse(site);
+        String page = Uri.parse(startUrl).getPath();
+        if (ref == null || !sameHost(ref) || page == null || !page.equals(ref.getPath()) || r.isForMainFrame() || !"GET".equals(r.getMethod()))
+            return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", hd, new ByteArrayInputStream(new byte[0]));
+        SharedPreferences st = getSharedPreferences("qcstore", MODE_PRIVATE);
+        try {
+            if (k != null) {
+                String key = Uri.decode(k);
+                if (del != null) st.edit().remove(key).apply(); else if (v != null) st.edit().putString(key, Uri.decode(v)).apply();
+                return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", hd, new ByteArrayInputStream(new byte[0]));
+            }
+            org.json.JSONObject o = new org.json.JSONObject();
+            for (java.util.Map.Entry<String, ?> e : st.getAll().entrySet()) if (e.getValue() instanceof String) o.put(e.getKey(), (String) e.getValue());
+            return new WebResourceResponse("application/json", "utf-8", 200, "OK", hd, new ByteArrayInputStream(o.toString().getBytes("UTF-8")));
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "utf-8", 500, "Error", hd, new ByteArrayInputStream(new byte[0]));
         }
     }
 
