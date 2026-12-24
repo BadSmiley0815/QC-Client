@@ -3,6 +3,10 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.81 – „Klassisch“ am Handy: durch die Plugins wischen
+- **Neu:** Auf der Plugin-Seite blättert ein waagerechter Wisch zum nächsten (nach links) bzw. vorigen Plugin (nach rechts); die Pfeile oben bleiben. Auf Diagrammen blättert es nicht, dort zeigt der Finger weiter den Wert; ebenso nicht in Eingabefeldern und Reglern.
+- Geprüft am nachgebauten HomeServer mit nachgestellten Berührungen; am echten Handy noch nicht ausprobiert.
+
 ## 0.9.80 – „Klassisch“ am Handy: Linien vor den Feldern einstellbar
 - **Neu:** System → „Linien am Handy“: aus, dezent (Voreinstellung) oder deutlich. Gilt für die senkrechten Linien vor den Feldern der einzeiligen Zeilen; die Linie zwischen EIN und AUS kommt aus der Vorlage und bleibt.
 - Geprüft am nachgebauten HomeServer; am echten Handy noch nicht ausprobiert.

@@ -629,7 +629,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.80";
+const VERSION = "0.9.81";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* v0.9.70 – Android-App (Hülle ab 5): „direkt im Netz“ und „über den Gira S1“ sind zwei Adressen, der Browser trennt deren
@@ -4124,7 +4124,7 @@ $("classic").addEventListener("click", e => {
   if (t.dataset.open) { const r = t.dataset.open; if (clPopFirst(r)) return; clCard(r); return; }   // Vorlage mit Popup: gleich das Popup (wie Klick auf den Wert)
   if (t.dataset.nav) { CL.page = "left"; go(t.dataset.nav); clRender(); return; }
   if (t.dataset.pg) { CL.page = "plug"; clRender(); return; }
-  if (t.dataset.pnav) { const { all, i } = clPhoneCur(), n = all[Math.max(0, Math.min(all.length - 1, i + +t.dataset.pnav))]; if (n) { CL.pid = n.id; clRender(); } return; }
+  if (t.dataset.pnav) { clPlugStep(+t.dataset.pnav); return; }
   if (t.dataset.tab) { CL.qsel[t.dataset.q] = +t.dataset.tab; clRender(); return; }
   if (t.dataset.qnav) { const q = t.dataset.q, n = clQuadList(q).length; CL.qsel[q] = Math.max(0, Math.min(n - 1, CL.qsel[q] + +t.dataset.qnav));
     if (CL.qsel[q] < CL.qoff[q]) CL.qoff[q] = CL.qsel[q]; if (CL.qsel[q] > CL.qoff[q] + 2) CL.qoff[q] = CL.qsel[q] - 2; clRender(); return; }
@@ -4177,6 +4177,20 @@ $("cl-left").addEventListener("pointercancel", () => clUp(true));
    Die schalten wie im QuadClient schon beim Berühren, ein Wisch dort würde schalten.
    Das Neuzeichnen ersetzt das berührte Element; touchmove geht danach nur noch an dieses, deshalb hängen die Hörer an ihm. */
 let clSwiped = 0;
+/* v0.9.81 – Handy, Plugin-Seite: waagerecht wischen blättert zum nächsten bzw. vorigen Plugin (wie die Pfeile oben).
+   Nicht auf Diagrammen (dort zeigt der Finger den Wert) und nicht in Eingabefeldern oder Reglern. */
+function clPlugStep(d) { const { all, i } = clPhoneCur(), n = all[i + d]; if (!n) return false; CL.pid = n.id; clRender(); return true; }
+let clPSw = 0;
+document.querySelector("#classic .cl-quad").addEventListener("touchstart", e => {
+  if (!clPhone() || CL.page !== "plug" || e.touches.length !== 1 || e.target.closest("svg[data-chart],svg[data-bars],input,select,textarea")) return;
+  const el = e.target, x0 = e.touches[0].clientX, y0 = e.touches[0].clientY, t0 = Date.now(); let x = x0, y = y0;
+  const mv = ev => { const t = ev.touches[0]; if (t) { x = t.clientX; y = t.clientY; } };
+  const end = ev => { el.removeEventListener("touchmove", mv); el.removeEventListener("touchend", end); el.removeEventListener("touchcancel", end);
+    const dx = x - x0, dy = y - y0; if (ev.type !== "touchend" || Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy) || Date.now() - t0 > 900) return;
+    if (clPlugStep(dx < 0 ? 1 : -1)) clPSw = Date.now(); };
+  el.addEventListener("touchmove", mv, { passive: true }); el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
+}, { passive: true });
+document.querySelector("#classic .cl-quad").addEventListener("click", e => { if (Date.now() - clPSw < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // das Loslassen nach dem Wischen tippt nichts an
 $("cl-left").addEventListener("touchstart", e => { if (e.touches.length !== 1 || e.target.closest(".cl-z,.cl-bar") || e.target.closest("#cl-scr")) return;
   const el = e.target, x0 = e.touches[0].clientX; let y0 = e.touches[0].clientY, on = false;
   const mv = ev => { const t = ev.touches[0]; if (!t) return; const dy = t.clientY - y0;

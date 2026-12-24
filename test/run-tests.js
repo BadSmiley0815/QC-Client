@@ -506,6 +506,15 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     if (process.env.QC_SHOT) await p3.screenshot({ path: process.env.QC_SHOT + "2.png" });
     await p3.click('button[data-pnav="1"]'); await p3.waitForTimeout(800); r = await st();
     ok("› blättert weiter in die Plugins des zweiten Quadranten (Kamera), dann Ende", r.id === "901" && await p3.isDisabled('button[data-pnav="1"]'), JSON.stringify(r));
+    // v0.9.81: waagerecht wischen blättert durch die Plugins, senkrecht nicht
+    const sw = (dx, dy) => p3.evaluate(([dx, dy]) => { const el = document.querySelector("#cl-q1c .cl-psel"), b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+      const T = (x, y) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y }), ev = (t, ts, ch) => el.dispatchEvent(new TouchEvent(t, { bubbles: true, cancelable: true, touches: ts, changedTouches: ch || ts }));
+      ev("touchstart", [T(x, y)]); ev("touchmove", [T(x + dx / 2, y + dy / 2)]); ev("touchmove", [T(x + dx, y + dy)]); ev("touchend", [], [T(x + dx, y + dy)]); }, [dx, dy]);
+    await sw(150, 10); await p3.waitForTimeout(600); const s1 = (await st()).id;
+    await sw(10, 150); await p3.waitForTimeout(300); const s2 = (await st()).id;
+    await sw(-150, 10); await p3.waitForTimeout(600); const s3 = (await st()).id;
+    await sw(-150, 10); await p3.waitForTimeout(300); const s4 = (await st()).id;
+    ok("Handy, Plugin-Seite: Wisch nach rechts = voriges Plugin, nach links = nächstes, senkrecht und am Ende nichts (v0.9.81)", s1 !== "901" && s2 === s1 && s3 === "901" && s4 === "901", JSON.stringify([s1, s2, s3, s4]));
     if (process.env.QC_SHOT) await p3.screenshot({ path: process.env.QC_SHOT + "3.png" });
     await p3.click('#cl-nav button[data-nav="m:0"]'); await p3.waitForTimeout(300);
     ok("zurück im Menü: Plugin beendet", await p3.evaluate(() => !CL.hosts[1].plug));
