@@ -3,6 +3,15 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.80 – „Klassisch“ am Handy: Linien vor den Feldern einstellbar
+- **Neu:** System → „Linien am Handy“: aus, dezent (Voreinstellung) oder deutlich. Gilt für die senkrechten Linien vor den Feldern der einzeiligen Zeilen; die Linie zwischen EIN und AUS kommt aus der Vorlage und bleibt.
+- Geprüft am nachgebauten HomeServer; am echten Handy noch nicht ausprobiert.
+
+## 0.9.79 – „Klassisch“: Zustandstext mittig, Linien vor den Feldern
+- **Geändert:** Steht in einem Feld nur ein Text auf einer Fläche (z. B. „AUS“ beim Dimmer), sitzt er im Stil „Modern“ jetzt mittig statt am oberen Rand. Der Stil „Gira“ behält die Lage aus der Vorlage.
+- **Neu:** Einzeilig am Handy steht vor jedem Feld eine dezente senkrechte Linie, so dass Name, Tasten und Zustand auch ohne farbige Tasten klar getrennt sind (Name | EIN | AUS | Zustand).
+- Geprüft am nachgebauten HomeServer; am echten Handy noch nicht ausprobiert.
+
 ## 0.9.78 – „Klassisch“ am Handy: einzeilige Zeilen größer, Wahl für lange Namen
 - **Geändert:** Einzeilige Zeilen sind höher (56 statt 40), der Name steht in 22 statt 16 px, das Symbol davor ist 44 statt 30 groß. Die Felder aus den Vorlagen bleiben in ihrer Größe (zwei Felder plus größerer Name passen sonst nicht in die Breite); groß werden sie weiter durch Tipp auf den Namen.
 - **Neu:** System → „Lange Namen“: abschneiden (mit …), Lauftext (pendelt hin und her) oder kleiner (kleinere Schrift bis 14 px, danach zwei Zeilen). Das greift je Zeile und nur dort, wo der Name nicht passt; alle anderen Zeilen behalten die große Schrift. Voreingestellt ist „kleiner“.

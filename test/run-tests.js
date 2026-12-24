@@ -350,6 +350,23 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   ok("einzeilig: statt der Uhr-Taste eine Mini-Uhr in der Ecke rechts oben, grün = aktiv, rot = aus (v0.9.76)", !one.btn && one.mw === 13 && one.mr >= 448 && one.mt <= 3 && one.mon === usz.on && one.mc === (usz.on ? "rgb(158, 196, 0)" : "rgb(224, 72, 72)"), JSON.stringify(one));
   ok("Uhr-Taste am Handy so groß wie das Status-Symbol (24 px); Menüpunkt zeigt „einzeilig“ und merkt es sich", usz.sv === 24 && /einzeilig/.test(one.lab) && /1/.test(one.st || ""), JSON.stringify([usz, one]));
   if (process.env.QC_SHOT) { await pg.addStyleTag({ content: "dialog{visibility:hidden!important}dialog::backdrop{display:none}" }).then(async st => { await pg.screenshot({ path: process.env.QC_SHOT + "/handy-einzeilig.png" }); await st.evaluate(e => e.remove()); }); }
+  // v0.9.79: ein einzelner Text auf einer Fläche steht mittig (Stil „Modern“), sonst bleibt die Lage der Vorlage
+  const mid = await pg.evaluate(() => { const X = { cond: () => true, raw: () => "", par: v => v, txt: v => v, enabled: () => true, eq: () => false, range: () => false };
+    const run = xml => { CL.lay.__t = { bg: { left: 0, top: 0, width: 110, height: 40 }, t1: { left: 0, top: 3, width: 110, font_id: "604", align: 1 }, t2: { left: 0, top: 22, width: 110, font_id: "604", align: 1 } };
+      try { const d = document.createElement("div"); d.innerHTML = clPanel({}, new DOMParser().parseFromString(xml, "text/xml").documentElement, X); return [...d.querySelectorAll(".cl-t")].map(e => [e.textContent, parseFloat(e.style.top)]); } finally { delete CL.lay.__t; } };
+    const one = '<panel pos="1" layout="__t" click="0"><icon cell="bg" ico="tpl_demo_grey_bg"/><text cell="t1" value="AUS"/></panel>', two = '<panel pos="1" layout="__t" click="0"><icon cell="bg" ico="tpl_demo_grey_bg"/><text cell="t1" value="AUS"/><text cell="t2" value="50 %"/></panel>';
+    const out = { one: run(one), two: run(two) }, keep = CLSTYLE; CLSTYLE = "gira"; out.gira = run(one); CLSTYLE = keep;
+    const p = document.querySelector("#cl-scr .cl-row.r1 .cl-p:not(.cl-open)"); if (p) { const b = getComputedStyle(p, "::before"); out.line = [b.width, b.left, b.content !== "none"]; } return out; });
+  ok("ein einzelner Text auf einer Fläche („AUS“) steht mittig (12 statt 3), zwei Texte und der Stil „Gira“ behalten die Lage der Vorlage (v0.9.79)",
+    mid.one.length === 1 && mid.one[0][1] === 12 && mid.two.length === 2 && mid.two[0][1] === 3 && mid.two[1][1] === 22 && mid.gira[0][1] === 3, JSON.stringify(mid));
+  ok("einzeilig: dezente Linie am linken Rand jedes Felds (v0.9.79)", !mid.line || (mid.line[0] === "1px" && mid.line[1] === "0px" && mid.line[2]), JSON.stringify(mid.line || "kein Feld auf der Demo-Seite"));
+  // v0.9.80: Linien vor den Feldern einstellbar – aus, dezent, deutlich
+  const lin = await pg.evaluate(async () => { const b = document.querySelector('#cl-sys [data-sysa="lines"]'), c = document.getElementById("classic"), out = [];
+    const d = document.createElement("div"); d.className = "cl-row r1"; d.innerHTML = '<div class="cl-p"></div>'; document.getElementById("cl-scr").appendChild(d);
+    for (let k = 0; k < 3; k++) { const s = getComputedStyle(d.firstChild, "::before"); out.push([b.textContent.split(": ")[1], s.display, s.backgroundColor, ["cl-ln0", "cl-ln1", "cl-ln2"].filter(x => c.classList.contains(x)).join()]); b.click(); await new Promise(r => setTimeout(r, 30)); }
+    d.remove(); return { out, st: localStorage.getItem("hsc.clline"), back: b.textContent }; });
+  ok("Linien am Handy einstellbar: dezent → deutlich (kräftiger) → aus (keine Linie) → wieder dezent (v0.9.80)",
+    lin.out[0][0] === "dezent" && lin.out[0][1] !== "none" && lin.out[0][3] === "cl-ln1" && lin.out[1][0] === "deutlich" && lin.out[1][2] !== lin.out[0][2] && lin.out[2][0] === "aus" && lin.out[2][1] === "none" && /dezent/.test(lin.back), JSON.stringify(lin));
   // v0.9.78: lange Namen je Zeile – abschneiden, Lauftext oder kleiner; kurze Namen behalten 22 px
   const nms = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), b = document.querySelector('#cl-sys [data-sysa="names"]'), out = { lab: [] };
     const sp = () => [...document.querySelectorAll("#cl-scr .cl-row.r1 .cl-name > span")], fs = s => parseFloat(getComputedStyle(s).fontSize);

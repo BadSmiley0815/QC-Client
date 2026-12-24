@@ -166,6 +166,8 @@ html:not(.cl-gira) .cl-vt .row{border-bottom-color:#ffffff14}html:not(.cl-gira) 
    die Plätze von Namen, Feldern und Uhr setzt clRow. Die Uhr ist am Handy so groß wie das Status-Symbol. */
 /* v0.9.78 – einzeilig größer (Zeile 56 statt 40, Name 22 px, Symbol 44 px); lange Namen je Zeile: abschneiden, Lauftext oder kleiner (clNames) */
 #classic.cl-phone .cl-row.r1{height:56px}#classic.cl-phone .cl-row.r1 .cl-p{top:9px}
+#classic.cl-phone .cl-row.r1 .cl-p:not(.cl-open)::before{content:"";position:absolute;left:0;top:1px;width:1px;height:37px;background:#ffffff26;pointer-events:none;z-index:1}   /* v0.9.79: dezente Linie vor jedem Feld – Name |EIN|AUS| Zustand */
+#classic.cl-ln0 .cl-row.r1 .cl-p::before{display:none}#classic.cl-ln2 .cl-row.r1 .cl-p:not(.cl-open)::before{background:#ffffff66}   /* v0.9.80: System → „Linien am Handy“: aus / dezent / deutlich */
 #classic.cl-phone .cl-row.r1 .cl-ico{left:3px;top:6px;width:44px;height:44px}
 #classic.cl-phone .cl-row.r1 .cl-name{font-size:22px!important;line-height:26px;height:55px;padding:0!important;display:flex;align-items:center}
 #classic.cl-phone .cl-row.r1 .cl-name span{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-align:left}
@@ -552,7 +554,7 @@ html.one .grid{grid-template-columns:1fr}html.one .card.wide{grid-column:span 1}
   <div class="cl-quad" style="top:87px"><div id="cl-q1c"></div><div id="cl-q1b" class="cl-qb"></div></div>
   <div class="cl-quad" style="top:408px"><div id="cl-q2c"></div><div id="cl-q2b" class="cl-qb"></div></div>
   <div id="cl-nav"><button data-nav="m:0">Menü</button><button data-pg="1">Plugins</button><button data-nav="fav">Favoriten</button><button disabled>MyTouch</button><button disabled>Notiz</button><button disabled></button><button data-sys="1">System</button></div>
-  <div id="cl-sys" class="hidden"><button data-sysa="modern">Ansicht: Modern</button><button data-sysa="style">Stil wechseln</button><button data-sysa="camproxy">Kamera-Proxy</button><button data-sysa="resdemo">Zufallswerte: aus</button><button data-sysa="efart">Energiefluss: verspielt</button><button data-sysa="rows">Zeilen am Handy: zweizeilig</button><button data-sysa="snap">Rollen am Handy: frei</button><button data-sysa="names">Lange Namen: kleiner</button><button data-sysa="log">Log anzeigen</button><button data-sysa="copy">Log kopieren</button><button data-sysa="logout">Abmelden</button><div id="cl-ver"></div></div>
+  <div id="cl-sys" class="hidden"><button data-sysa="modern">Ansicht: Modern</button><button data-sysa="style">Stil wechseln</button><button data-sysa="camproxy">Kamera-Proxy</button><button data-sysa="resdemo">Zufallswerte: aus</button><button data-sysa="efart">Energiefluss: verspielt</button><button data-sysa="rows">Zeilen am Handy: zweizeilig</button><button data-sysa="snap">Rollen am Handy: frei</button><button data-sysa="names">Lange Namen: kleiner</button><button data-sysa="lines">Linien am Handy: dezent</button><button data-sysa="log">Log anzeigen</button><button data-sysa="copy">Log kopieren</button><button data-sysa="logout">Abmelden</button><div id="cl-ver"></div></div>
   <div id="cl-log" class="hidden"><pre></pre><button data-sysa="logclose">Schließen</button></div>
 </div></section>
 <dialog id="clpop" aria-label="Bedienung"></dialog>
@@ -627,7 +629,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.78";
+const VERSION = "0.9.80";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* v0.9.70 – Android-App (Hülle ab 5): „direkt im Netz“ und „über den Gira S1“ sind zwei Adressen, der Browser trennt deren
@@ -3570,6 +3572,7 @@ function clText(n, X) {
 }
 function clPanel(el, P, X) {
   const lay = P.getAttribute("layout"); let h = "";
+  const txts = []; let bgs = [], icos = 0;             // v0.9.79: ein einzelner Text auf einer Fläche steht mittig (Stil „Modern“)
   const flat = node => [...node.children].flatMap(n => n.localName === "group" ? (X.cond(n) ? flat(n) : []) : [n]);   // <group> mit Bedingung
   for (const n of flat(P)) {
     const k = n.localName; if (!/^(icon|icon_dyn|text|text_dyn)$/.test(k) || !X.cond(n)) continue;
@@ -3585,15 +3588,19 @@ function clPanel(el, P, X) {
       if (/badge_ico/i.test(ico)) { const sv = qf(ico); if (sv) h += `<div class="cl-a cl-bdg" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px">${sv}</div>`; continue; }
       const svgH = qf(ico, /_bg|bar|_ol$|line/i.test(ico));
       const fill = /_bg$/i.test(icoKey(ico)) && W >= 30 ? " cl-bgw" : "";                  // Flächen-Hintergrund (Modern: abgerundet, mit Abstand)
+      if (fill) bgs.push({ T, H }); else icos++;
       h += svgH ? `<div class="cl-a${fill}" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px">${svgH}</div>`
         : /_bg$/i.test(icoKey(ico)) ? `<div class="cl-a${fill}" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px;background:${/green/i.test(ico) ? "#8fb000" : /red/i.test(ico) ? "#a01e1e" : /blue/i.test(ico) ? "#0f4f8f" : "#2b2b2b"}"></div>` : "";
     } else {
       const t = clText(n, X);
       if (!t) continue;
       const al = ["left", "center", "right"][+(c.align || 0)] || "left", fs = CL_FONT[c.font_id] || 13;
-      h += `<div class="cl-a cl-t" style="left:${L}px;top:${T}px;width:${W}px;font-size:${fs}px;text-align:${al}">${esc(t)}</div>`;
+      txts.push({ L, T, W, fs, al, t }); h += "\u0000" + (txts.length - 1) + "\u0000";
     }
   }
+  // Vorlagen setzen den Zustandstext („AUS“) an den oberen Rand der Fläche; steht er dort allein, rückt ihn „Modern“ in die Mitte. Im Stil „Gira“ bleibt die Lage der Vorlage.
+  if (CLSTYLE !== "gira" && txts.length === 1 && bgs.length === 1 && !icos) txts[0].T = Math.round(bgs[0].T + (bgs[0].H - txts[0].fs * 1.2) / 2);
+  h = h.replace(/\u0000(\d+)\u0000/g, (m, i) => { const x = txts[+i]; return `<div class="cl-a cl-t" style="left:${x.L}px;top:${x.T}px;width:${x.W}px;font-size:${x.fs}px;text-align:${x.al}">${esc(x.t)}</div>`; });
   // Klickflächen
   if (P.getAttribute("click") !== "0") {
     const zones = new Set(clActs(P, X).map(n => n.getAttribute("click") || "1"));
@@ -3774,7 +3781,10 @@ let CL_ROWM = [0, 1, 2].includes(+store.get("clrow1", "0")) ? +store.get("clrow1
 let CL_SNAP = store.get("clsnap", "0") === "1";      // v0.9.76: Rollen am Handy rastet auf Zeilen ein
 function clRowsLabel() { const sb = document.querySelector('#cl-sys [data-sysa="rows"]'); if (sb) sb.textContent = "Zeilen am Handy: " + ["zweizeilig", "einzeilig", "groß"][CL_ROWM];
   const sn = document.querySelector('#cl-sys [data-sysa="snap"]'); if (sn) sn.textContent = "Rollen am Handy: " + (CL_SNAP ? "rastend" : "frei");
-  const nb = document.querySelector('#cl-sys [data-sysa="names"]'); if (nb) nb.textContent = "Lange Namen: " + ["abschneiden", "Lauftext", "kleiner"][CL_NAME]; }
+  const nb = document.querySelector('#cl-sys [data-sysa="names"]'); if (nb) nb.textContent = "Lange Namen: " + ["abschneiden", "Lauftext", "kleiner"][CL_NAME];
+  const lb = document.querySelector('#cl-sys [data-sysa="lines"]'); if (lb) lb.textContent = "Linien am Handy: " + ["aus", "dezent", "deutlich"][CL_LINE];
+  [0, 1, 2].forEach(k => $("classic").classList.toggle("cl-ln" + k, CL_LINE === k)); }
+let CL_LINE = [0, 1, 2].includes(+store.get("clline", "1")) ? +store.get("clline", "1") : 1;   // v0.9.80: Linien vor den Feldern (einzeilig): 0 aus, 1 dezent, 2 deutlich
 /* v0.9.78: zu lange Namen in einzeiligen Handy-Zeilen – je Zeile, nur wenn der Name nicht passt:
    0 abschneiden mit …, 1 Lauftext (pendelt), 2 kleinere Schrift (bis 14 px, dann zwei Zeilen). Passende Namen bleiben bei 22 px. */
 let CL_NAME = [0, 1, 2].includes(+store.get("clname", "2")) ? +store.get("clname", "2") : 2;
@@ -4131,6 +4141,7 @@ $("classic").addEventListener("click", e => {
     if (t.dataset.sysa === "logclose") $("cl-log").classList.add("hidden");
     if (t.dataset.sysa === "camproxy") camProxyDlg();                                    // v0.9.44: auch ohne Wechsel nach „Modern“
     if (t.dataset.sysa === "efart") efSetArt(EF_ART === "tech" ? "spiel" : "tech");       // v0.9.64
+    if (t.dataset.sysa === "lines") { CL_LINE = (CL_LINE + 1) % 3; store.set("clline", String(CL_LINE)); clRowsLabel(); }   // v0.9.80
     if (t.dataset.sysa === "names") { CL_NAME = (CL_NAME + 1) % 3; store.set("clname", String(CL_NAME)); clRowsLabel(); clRender(); }   // v0.9.78
     if (t.dataset.sysa === "snap") { CL_SNAP = !CL_SNAP; store.set("clsnap", CL_SNAP ? "1" : "0"); clRowsLabel(); clRender(); }
     if (t.dataset.sysa === "rows") { CL_ROWM = (CL_ROWM + 1) % 3; store.set("clrow1", String(CL_ROWM)); clRowsLabel(); CL.top = {}; CL.scr = {}; if ($("cl-scr")) $("cl-scr").dataset.v = ""; clRender(); }   // v0.9.75
