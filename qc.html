@@ -167,6 +167,7 @@ html:not(.cl-gira) .cl-vt .row{border-bottom-color:#ffffff14}html:not(.cl-gira) 
 /* v0.9.78 – einzeilig größer (Zeile 56 statt 40, Name 22 px, Symbol 44 px); lange Namen je Zeile: abschneiden, Lauftext oder kleiner (clNames) */
 #classic.cl-phone .cl-row.r1{height:56px}#classic.cl-phone .cl-row.r1 .cl-p{top:9px}
 #classic.cl-phone .cl-row.r1 .cl-p:not(.cl-open)::before{content:"";position:absolute;left:0;top:1px;width:1px;height:37px;background:#ffffff26;pointer-events:none;z-index:1}   /* v0.9.79: dezente Linie vor jedem Feld – Name |EIN|AUS| Zustand */
+.cl-fblk{position:absolute;left:0;top:0;width:100%;padding:40px 24px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;color:#c8c8c8;font-size:17px}.cl-fblk b{font-size:22px;color:#e6e6e6}.cl-fblk button{padding:12px 26px;border-radius:8px;background:#9cc200;color:#111;font-size:18px}
 #classic.cl-ln0 .cl-row.r1 .cl-p::before{display:none}#classic.cl-ln2 .cl-row.r1 .cl-p:not(.cl-open)::before{background:#ffffff66}   /* v0.9.80: System → „Linien am Handy“: aus / dezent / deutlich */
 #classic.cl-phone .cl-row.r1 .cl-ico{left:3px;top:6px;width:44px;height:44px}
 #classic.cl-phone .cl-row.r1 .cl-name{font-size:22px!important;line-height:26px;height:55px;padding:0!important;display:flex;align-items:center}
@@ -351,6 +352,11 @@ svg.ef{display:block;width:100%;font-variant-numeric:tabular-nums}.ef text:not([
    --zf gilt nur in den vergrößerten Bereichen. „Klassisch“ füllt immer das Fenster und bleibt davon unberührt. */
 #app,#login,#sysdlg,#tdlg,#cpdlg,#dlg,#radlg{--zf:var(--zm,1);zoom:var(--zf)}
 #login{min-height:calc(100vh / var(--zf,1));display:grid;place-items:center;padding:16px}
+/* v0.9.83 – gemerkte Anmeldung: statt der Anmeldeseite mit Adresse und Benutzer pulsieren beim Verbinden die vier Felder des App-Symbols */
+#lsplash{position:fixed;inset:0;z-index:5000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;color:var(--muted);font-size:16px}#lsplash.hidden{display:none}
+.lsq{display:grid;grid-template-columns:42px 42px;gap:8px}.lsq i{width:42px;height:42px;border-radius:9px;background:#e9ebe8;opacity:.35;transform:scale(.86);animation:lsq 1.6s linear infinite}
+.lsq i:nth-child(1){background:#e8862f}.lsq i:nth-child(2){animation-delay:.2s}.lsq i:nth-child(4){animation-delay:.4s}.lsq i:nth-child(3){animation-delay:.6s}
+@keyframes lsq{0%{opacity:.35;transform:scale(.86)}20%{opacity:1;transform:scale(1)}60%,100%{opacity:.35;transform:scale(.86)}}
 .lbox{width:100%;max-width:400px;padding:8px}
 .lhero{width:92px;height:92px;margin:0 auto 14px;color:var(--muted)}.lhero svg{width:100%;height:100%;display:block}
 .lbox h1{margin:0 0 6px;font-size:34px;font-weight:500;text-align:center}
@@ -523,6 +529,7 @@ html.one .grid{grid-template-columns:1fr}html.one .card.wide{grid-column:span 1}
 </head>
 <body>
 
+<div id="lsplash" class="hidden" aria-live="polite"><div class="lsq"><i></i><i></i><i></i><i></i></div><div class="lst">Verbinde …</div></div>
 <section id="login">
   <div class="lbox">
     <div class="lhero" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg></div>
@@ -629,7 +636,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.82";
+const VERSION = "0.9.83";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* v0.9.70 – Android-App (Hülle ab 5): „direkt im Netz“ und „über den Gira S1“ sind zwei Adressen, der Browser trennt deren
@@ -1124,7 +1131,12 @@ async function loginDiag(kind, ev) {
   ].filter(Boolean).map(l => RA ? raHide(l).split(RA.key).join("…").split(RA.base).join("<Fernzugriff>") : l).join("\n");
   $("ldiagbox").classList.remove("hidden");
 }
+/* v0.9.83: Verbindungs-Anzeige bei gemerkter Anmeldung. Sie weicht der Anmeldeseite, sobald etwas schiefgeht, nach 8 s oder auf Antippen. */
+let splashT = null;
+function splash(on) { clearTimeout(splashT); $("lsplash").classList.toggle("hidden", !on); if (on) splashT = setTimeout(() => splash(false), 8000); }
+$("lsplash").addEventListener("click", () => splash(false));
 function fail(msg) {
+  splash(false);
   $("lmsg").textContent = msg; $("lmsg").className = "msg err";
   $("app").classList.add("hidden"); $("login").classList.remove("hidden");
 }
@@ -1669,7 +1681,24 @@ function menuAct(id) {
 }
 /* Webseiten aus dem Menü eingebettet unter den Kacheln öffnen (Adresse wird nicht angezeigt) */
 let FRAME_URL = "";
+/* v0.9.83 – Android-App (Hülle a9): Verbietet eine Seite das Einbetten (X-Frame-Options, z. B. Home Assistant), meldet die App das
+   mit qcFrameBlocked(Adresse). Der Client merkt sich die Herkunft und bittet die App, die Seite als eigene Seite zu zeigen
+   (QCShell.openPage). Im Browser gibt es das nicht – dort bleibt die Einbettung, wie sie ist. */
+const frOrigin = u => { try { return new URL(u, location.href).origin; } catch (e) { return ""; } };
+const frCan = () => !!(window.QCShell && QCShell.openPage);
+const frBlocked = u => frCan() && (store.get("frblk", "") || "").split("\n").includes(frOrigin(u));
+function frOpen(u) { try { QCShell.openPage(new URL(u, location.href).href); } catch (e) { log("··", "Seite öffnen fehlgeschlagen: " + e.message); } }
+const frPanel = (title, url) => `<div class="cl-fblk"><b>${esc(title || "Webseite")}</b><span>Diese Seite lässt sich nicht einbetten – sie verbietet es selbst. Die App zeigt sie als eigene Seite.</span><button data-fopen="${esc(url)}">Seite öffnen</button></div>`;
+window.qcFrameBlocked = u => { const o = frOrigin(u); if (!o || !frCan()) return;
+  const cf = $("cl-left").querySelector("iframe"), mine = cf && frOrigin(cf.src) === o, mod = FRAME_URL && frOrigin(FRAME_URL) === o;
+  if (!mine && !mod) return;                                    // nur eine Seite, die gerade wirklich eingebettet ist
+  const l = (store.get("frblk", "") || "").split("\n").filter(Boolean); if (!l.includes(o)) { l.push(o); store.set("frblk", l.slice(-20).join("\n")); }
+  log("··", "Eingebettete Seite verbietet das Einbetten – als eigene Seite geöffnet");
+  if (mine) { const url = cf.src; cf.outerHTML = frPanel($("cl-title").textContent, url); frOpen(url); }
+  else { const url = FRAME_URL; closeFrame(); frOpen(url); } };
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-fopen]"); if (b && frCan()) frOpen(b.dataset.fopen); });
 function openFrame(title, url) {
+  if (frBlocked(url)) { frOpen(url); return; }
   closePlug(); FRAME_URL = url; $("ftitle").textContent = title || "Webseite"; $("fifr").src = url;
   $("frame").classList.remove("hidden"); $("frame").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -3358,7 +3387,7 @@ function showApp() {
   if (!KOIX) prepare();
   if (!startApplied) { startApplied = true; const st = store.get("start", "m");
     if (resumeLoad()) { /* Stand von eben */ } else if (st === "m" && P_.menu && P_.menu.length) cur = "m:0"; else if (st === "fav") cur = "fav"; }
-  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden"); splash(false);
   buildNav(); renderView(); clShow(CLASSIC);
   if (resumeY !== null) { const y = resumeY; resumeY = null; if (y > 0) setTimeout(() => window.scrollTo(0, y), 60); }
 }
@@ -4115,7 +4144,9 @@ function clPlugin(id) {
   for (const q of [1, 2]) { const i = clQuadList(q).findIndex(p => p.id === id); if (i >= 0) { CL.qsel[q] = i; CL.qoff[q] = Math.max(0, Math.min(i - 1, clQuadList(q).length - 3)); clRender(); return; } }
   const H = CL.hosts[1]; $("cl-q1c").innerHTML = `<div class="cl-qctl"><button class="cl-tab act" style="left:57px;width:566px">${esc((PLUGS[id] || {}).title || "")}</button></div>`; openPlugin("", id, H);
 }
-function clFrame(title, url) { $("cl-title").textContent = title; $("cl-left").innerHTML = `<iframe src="${esc(url)}" referrerpolicy="no-referrer" style="position:absolute;left:0;top:0;width:100%;height:${CL.rows * 40}px;border:0;background:#fff"></iframe>` + clBar(true, false, false, CL.rows); }
+function clFrame(title, url) { $("cl-title").textContent = title;
+  if (frBlocked(url)) { $("cl-left").innerHTML = frPanel(title, url) + clBar(true, false, false, CL.rows); frOpen(url); return; }   // v0.9.83
+  $("cl-left").innerHTML = `<iframe src="${esc(url)}" referrerpolicy="no-referrer" style="position:absolute;left:0;top:0;width:100%;height:${CL.rows * 40}px;border:0;background:#fff"></iframe>` + clBar(true, false, false, CL.rows); }
 $("classic").addEventListener("click", e => {
   const t = e.target.closest("button,[data-open]"); if (!t || t.disabled) return;
   if (t.dataset.m) { menuAct(t.dataset.m); return; }
@@ -4302,7 +4333,7 @@ document.addEventListener("visibilitychange", () => {   // nach Standby sofort n
   }
   $("lcert").href = "https://" + ($("lhost").value || location.hostname || "homeserver") + "/";
   if (SHELL >= 5 && !cfg.user) $("lremember").checked = true;   // in der App ist „merken“ vorgewählt: der Speicher gehört nur der App
-  if (cfg.pass) { $("lpass").value = cfg.pass; $("lremember").checked = true; $("lform").requestSubmit(); }
+  if (cfg.pass) { $("lpass").value = cfg.pass; $("lremember").checked = true; splash(true); $("lform").requestSubmit(); }
 })();
 </script>
 </body>

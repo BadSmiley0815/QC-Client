@@ -3,6 +3,12 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.83 – Android-App: Seiten, die das Einbetten verbieten, als eigene Seite
+- **Neu:** Verbietet eine eingebettete Webseite das Einbetten (z. B. Home Assistant mit `X-Frame-Options`), zeigt die Android-App (Hülle a9) sie als eigene Seite über der Visu, mit „zurück“. Der Client merkt sich die Adresse und öffnet sie beim nächsten Mal gleich so; an der Stelle der Einbettung stehen ein Hinweis und der Knopf „Seite öffnen“.
+- **Neu:** Ist die Anmeldung gemerkt, zeigt der Start statt der Anmeldeseite mit Adresse und Benutzer eine Verbindungs-Anzeige: Die vier Felder des App-Symbols pulsieren reihum, darunter „Verbinde …“. Schlägt die Verbindung fehl, dauert sie länger als 8 Sekunden oder tippt man darauf, erscheint die Anmeldeseite wie bisher. Die Android-App (Hülle a9) zeigt dasselbe Bild schon davor.
+- Zur Einbettung im Browser: Dort kann der Client die Sperre der fremden Seite nicht erkennen und nicht umgehen.
+- Geprüft: Client am nachgebauten HomeServer mit nachgestellter App; die App startet im Emulator ohne Absturz. Ob die App die Sperre wirklich meldet und die eigene Seite sauber öffnet, ist weder im Emulator noch am echten Gerät ausprobiert.
+
 ## 0.9.82 – „Klassisch“ am Handy: Szenen-Tasten mittig zwischen den Linien
 - **Behoben:** In einzeiligen Zeilen saßen die Tasten der Szenen-Vorlage (z. B. Ein / Aus / Hand / Auto) nicht mittig zwischen den Trennlinien – rechts von jeder Taste war mehr Abstand als links. Die Tasten schließen jetzt ohne Zwischenraum an, die Linie steht genau in der Mitte.
 - Geprüft am nachgebauten HomeServer; am echten Handy noch nicht ausprobiert.

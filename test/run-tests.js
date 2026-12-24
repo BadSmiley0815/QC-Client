@@ -360,6 +360,26 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   ok("ein einzelner Text auf einer Fläche („AUS“) steht mittig (12 statt 3), zwei Texte und der Stil „Gira“ behalten die Lage der Vorlage (v0.9.79)",
     mid.one.length === 1 && mid.one[0][1] === 12 && mid.two.length === 2 && mid.two[0][1] === 3 && mid.two[1][1] === 22 && mid.gira[0][1] === 3, JSON.stringify(mid));
   ok("einzeilig: dezente Linie am linken Rand jedes Felds (v0.9.79)", !mid.line || (mid.line[0] === "1px" && mid.line[1] === "0px" && mid.line[2]), JSON.stringify(mid.line || "kein Feld auf der Demo-Seite"));
+  // v0.9.83: Verbindungs-Anzeige bei gemerkter Anmeldung – vier pulsierende Felder statt der Anmeldeseite mit Adresse und Benutzer
+  const spl = await pg.evaluate(async () => { const e = document.getElementById("lsplash"), o = { h0: e.classList.contains("hidden") };
+    splash(true); const q = [...e.querySelectorAll(".lsq i")], r = e.getBoundingClientRect();
+    Object.assign(o, { on: !e.classList.contains("hidden"), n: q.length, an: getComputedStyle(q[1]).animationName, c0: getComputedStyle(q[0]).backgroundColor, full: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, tx: e.textContent,
+      top: +getComputedStyle(e).zIndex > +getComputedStyle(document.getElementById("classic")).zIndex && getComputedStyle(e).position === "fixed", leak: [cfg.host, cfg.user].filter(Boolean).some(v => e.textContent.includes(v)) });
+    e.click(); o.tap = e.classList.contains("hidden"); splash(true); showApp(); o.app = e.classList.contains("hidden"); o.init = /cfg\.pass\)[^\n]*splash\(true\)[^\n]*requestSubmit/.test(document.scripts[document.scripts.length - 1].textContent); return o; });
+  ok("gemerkte Anmeldung: Verbindungs-Anzeige mit vier pulsierenden Feldern deckt die Anmeldeseite ab, nennt weder Adresse noch Benutzer, weicht auf Antippen und sobald die Visu steht (v0.9.83)",
+    spl.h0 && spl.on && spl.n === 4 && spl.an === "lsq" && spl.c0 === "rgb(232, 134, 47)" && spl.full && spl.top && !spl.leak && /Verbinde/.test(spl.tx) && spl.tap && spl.app && spl.init, JSON.stringify(spl));
+  // v0.9.83: Android-App meldet eine Seite, die das Einbetten verbietet – Hinweis statt Fehlerseite, App öffnet sie als eigene Seite
+  const frb = await pg.evaluate(() => { const U = "https://sperrt.example.invalid/start", out = {}, keepT = document.getElementById("cl-title").textContent;
+    clFrame("Fremd", U); qcFrameBlocked(U); out.noShell = !!document.querySelector("#cl-left iframe") && !localStorage.getItem("hsc.frblk");   // ohne App: nichts ändert sich
+    window.__op = []; window.QCShell = { openPage: u => window.__op.push(u) };
+    qcFrameBlocked("https://anders.example.invalid/x"); out.other = !!document.querySelector("#cl-left iframe") && !window.__op.length;      // fremde Herkunft: nichts
+    qcFrameBlocked(U); out.panel = !document.querySelector("#cl-left iframe") && !!document.querySelector("#cl-left .cl-fblk [data-fopen]"); out.op1 = window.__op.slice();
+    out.st = /sperrt\.example\.invalid/.test(localStorage.getItem("hsc.frblk") || ""); out.bar = !!document.querySelector("#cl-left .cl-bar");
+    window.__op = []; clFrame("Fremd", U); out.direct = !document.querySelector("#cl-left iframe") && window.__op.length === 1;
+    window.__op = []; document.querySelector("#cl-left [data-fopen]").click(); out.btn = window.__op[0];
+    delete window.QCShell; localStorage.removeItem("hsc.frblk"); document.getElementById("cl-title").textContent = keepT; clRender(); return out; });
+  ok("Android-App: gesperrte Einbettung wird zum Hinweis mit „Seite öffnen“, die App bekommt die Adresse, beim nächsten Mal gleich so; ohne App und bei fremder Herkunft ändert sich nichts (v0.9.83)",
+    frb.noShell && frb.other && frb.panel && frb.op1.length === 1 && frb.op1[0] === "https://sperrt.example.invalid/start" && frb.st && frb.bar && frb.direct && frb.btn === "https://sperrt.example.invalid/start", JSON.stringify(frb));
   // v0.9.82: Szenen-Tasten einzeilig ohne Zwischenraum – die Linie am linken Rand steht mittig zwischen zwei Tasten
   const scn = await pg.evaluate(() => { const X = { cond: () => true, enabled: () => true, par: () => "", txt: v => v || "", raw: () => "", eq: () => false, range: () => false };
     const T = new DOMParser().parseFromString('<t><panel pos="1"><action_down click="1"/><action_down click="2"/></panel><panel pos="2"><action_down click="1"/><action_down click="2"/></panel></t>', "text/xml").documentElement;

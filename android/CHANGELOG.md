@@ -3,6 +3,13 @@
 Stand der Hülle (`-a<Nr>` hinter der Version von `qc.html`), neueste oben.
 Änderungen am QC-Client selbst stehen in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+## a9 – Seiten, die das Einbetten verbieten, als eigene Seite
+- Verbietet eine eingebettete Webseite das Einbetten (Antwortkopf `X-Frame-Options`, z. B. Home Assistant), zeigte der WebView bisher „Webseite nicht verfügbar – net::ERR_BLOCKED_BY_RESPONSE“. Die App meldet das jetzt an `qc.html` (`qcFrameBlocked`, ab 0.9.83) und öffnet die Seite auf deren Bitte (`QCShell.openPage`) als eigene Seite über der Visu, mit „zurück“. Die Zurück-Taste geht erst in der Seite zurück und schließt sie dann.
+- Die Seite läuft in einem eigenen WebView ohne die Brücke `QCShell`; angenommen werden nur http- und https-Adressen.
+- Beim Verbinden pulsieren die vier Felder des App-Symbols, darunter steht nur noch „Verbinde …“ ohne die Adresse des HomeServers. `qc.html` (ab 0.9.83) zeigt dasselbe Bild weiter, bis die Visu steht.
+- Geprüft im Emulator: Start, Verbindungs-Anzeige, Hintergrund und Zurück-Taste ohne Absturz; das Erkennen der Sperre und die eigene Seite sind dort nicht durchgespielt.
+- Am echten Gerät (Pixel 9) vom Nutzer am 24.12.2026 mit „Passt“ bestätigt (Verbindungs-Anzeige und die gesperrte Seite); ein Protokoll oder Bild davon liegt nicht vor.
+
 ## a8 – Wechsel zwischen lokal und Fernzugriff ohne Neuladen
 - Ist der Fernzugriff eingerichtet, bleibt die Seite unter der Adresse des HomeServers geladen. Beim Netzwechsel und bei der Rückkehr aus dem Hintergrund ruft die App nur noch `qcNet()` in `qc.html` (ab 0.9.73) auf; die Seite prüft den Weg und verbindet still neu. Kein dunkler Schirm, kein Neuladen.
 - ID und Schlüssel bekommt nur die eigene Seite (`/qc-app/store` mit `x-qc-ra`, gleiche Prüfung wie beim gemeinsamen Speicher).

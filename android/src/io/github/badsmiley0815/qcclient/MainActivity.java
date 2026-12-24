@@ -146,11 +146,12 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         ui.removeCallbacks(recheckLater);
         if (netCb != null) try { ((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb); } catch (Exception e) { /* war nicht angemeldet */ }
-        web.destroy(); super.onDestroy();
+        closePage(); web.destroy(); super.onDestroy();
     }
 
     @Override
     public void onBackPressed() {
+        if (pageBox != null) { if (pageWeb.canGoBack()) pageWeb.goBack(); else closePage(); return; }
         if (overlay.getVisibility() != View.VISIBLE && web.canGoBack()) web.goBack();
         else moveTaskToBack(true);
     }
@@ -165,6 +166,61 @@ public class MainActivity extends Activity {
         lp.topMargin = dp(10);
         overlay.addView(b, lp);
         return b;
+    }
+
+    /* a9: Seiten, die das Einbetten verbieten (X-Frame-Options, z. B. Home Assistant), zeigt die App als eigene Seite über der Visu.
+       Die Seite läuft in einem eigenen WebView ohne die Brücke QCShell; „zurück“ oder die Zurück-Taste schließt sie. */
+    FrameLayout pageBox; WebView pageWeb;
+    void openPage(String url) {
+        closePage();
+        pageBox = new FrameLayout(this); pageBox.setBackgroundColor(BG); pageBox.setClickable(true);
+        LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout bar = new LinearLayout(this); bar.setOrientation(LinearLayout.HORIZONTAL); bar.setGravity(Gravity.CENTER_VERTICAL);
+        Button back = new Button(this); back.setText("\u2039 zur\u00fcck"); back.setAllCaps(false);
+        back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closePage(); } });
+        bar.addView(back, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final TextView title = new TextView(this); title.setTextColor(INK); title.setTextSize(15); title.setSingleLine(true); title.setPadding(dp(10), 0, dp(10), 0);
+        title.setText(Uri.parse(url).getHost());
+        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        col.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        pageWeb = new WebView(this);
+        WebSettings s = pageWeb.getSettings();
+        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportMultipleWindows(false);
+        pageWeb.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { String sc = r.getUrl().getScheme(); return !("https".equals(sc) || "http".equals(sc)); }
+        });
+        pageWeb.setWebChromeClient(new WebChromeClient() {
+            @Override public void onReceivedTitle(WebView v, String t) { if (t != null && t.length() > 0) title.setText(t); }
+        });
+        col.addView(pageWeb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        pageBox.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ((ViewGroup) web.getParent()).addView(pageBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        pageWeb.loadUrl(url);
+    }
+    void closePage() {
+        if (pageBox == null) return;
+        ((ViewGroup) pageBox.getParent()).removeView(pageBox); pageWeb.destroy(); pageBox = null; pageWeb = null;
+    }
+
+    /* a9: Verbindungs-Anzeige – die vier Felder des App-Symbols pulsieren reihum (qc.html zeigt ab 0.9.83 dasselbe Bild weiter,
+       bis die Visu steht; so sieht man beim Start weder Adresse noch Anmeldedaten). */
+    Squares sq;
+    class Squares extends View {
+        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.RectF r = new android.graphics.RectF();
+        Squares() { super(MainActivity.this); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float s = dp(42), g = dp(8), rad = dp(9); long t = android.os.SystemClock.uptimeMillis();
+            int[] order = { 0, 1, 3, 2 };                      // reihum: oben links, oben rechts, unten rechts, unten links
+            for (int i = 0; i < 4; i++) {
+                float ph = ((t % 1600) / 1600f - order[i] * 0.125f + 1f) % 1f;
+                float k = ph < 0.2f ? ph / 0.2f : ph < 0.6f ? 1f - (ph - 0.2f) / 0.4f : 0f;
+                float sc = 0.86f + 0.14f * k, cx = (i % 2) * (s + g) + s / 2, cy = (i / 2) * (s + g) + s / 2, h = s * sc / 2;
+                p.setColor(i == 0 ? 0xFFE8862F : 0xFFE9EBE8); p.setAlpha(Math.round(255 * (0.35f + 0.65f * k)));
+                r.set(cx - h, cy - h, cx + h, cy + h); c.drawRoundRect(r, rad * sc, rad * sc, p);
+            }
+            if (getVisibility() == VISIBLE && overlay.getVisibility() == VISIBLE) postInvalidateOnAnimation();
+        }
     }
 
     void buildUi() {
@@ -182,6 +238,9 @@ public class MainActivity extends Activity {
         overlay.setBackgroundColor(BG);
         overlay.setPadding(dp(24), dp(24), dp(24), dp(24));
         overlay.setClickable(true);
+        sq = new Squares();
+        LinearLayout.LayoutParams sqp = new LinearLayout.LayoutParams(dp(92), dp(92)); sqp.bottomMargin = dp(26);
+        overlay.addView(sq, sqp);
         msg = new TextView(this);
         msg.setTextColor(INK); msg.setTextSize(16); msg.setGravity(Gravity.CENTER);
         overlay.addView(msg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -202,7 +261,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setSupportMultipleWindows(false);           // target=_blank läuft über shouldOverrideUrlLoading
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android/8");   // 3: Seite „Fernzugriff“, 4: Diagnose QCShell.wsProbe, 5: gemeinsamer Speicher /qc-app/store, 8: beide Wege in einer Seite (qcNet)
+        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android/9");   // 9: QCShell.openPage, qcFrameBlocked · 3: Seite „Fernzugriff“, 4: Diagnose QCShell.wsProbe, 5: gemeinsamer Speicher /qc-app/store, 8: beide Wege in einer Seite (qcNet)
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web.addJavascriptInterface(new Bridge(), "QCShell");
         web.setWebViewClient(new Client());
@@ -210,7 +269,8 @@ public class MainActivity extends Activity {
     }
 
     void showOverlay(String text, boolean buttons, boolean anyway) {
-        msg.setText(text);
+        msg.setText(text); msg.setTextColor(buttons ? INK : MUTED);
+        sq.setVisibility(buttons ? View.GONE : View.VISIBLE); sq.invalidate();   // a9: beim Verbinden pulsieren die vier Felder
         bRetry.setVisibility(buttons ? View.VISIBLE : View.GONE);
         bAddr.setVisibility(buttons ? View.VISIBLE : View.GONE);
         bRemote.setVisibility(buttons ? View.VISIBLE : View.GONE);
@@ -354,6 +414,12 @@ public class MainActivity extends Activity {
        die Antwortzeile – der WebView verrät bei einem gescheiterten WebSocket nur „Code 1006“. Geht ausschließlich an den
        eigenen Fernzugriffs-Host; Adresse, Schlüssel und Anmeldung kommen in der Antwort nicht vor. Nichts wird gespeichert. */
     class Bridge {
+        /* a9: qc.html bittet darum, eine Seite, die sich nicht einbetten lässt, als eigene Seite zu zeigen (nur http/https) */
+        @JavascriptInterface
+        public void openPage(final String url) {
+            if (url == null || !url.matches("https?://[\\x21-\\x7e]+")) return;
+            runOnUiThread(new Runnable() { public void run() { if (phase == APP && !isFinishing()) MainActivity.this.openPage(url); } });
+        }
         @JavascriptInterface
         public String wsProbe(String pq, String variant) {
             if (!remote) return "nur im Fernzugriff";
@@ -414,7 +480,7 @@ public class MainActivity extends Activity {
     /* ---------------- Start ---------------- */
     void start() {
         if (!parse(prefs.getString(K_ADDR, null))) { askAddress(); return; }
-        showOverlay(switching ? "Wechsle die Verbindung …" : "Verbinde mit " + authority + " …", false, false);
+        showOverlay(switching ? "Wechsle die Verbindung …" : "Verbinde …", false, false);
         switching = false;
         probeError = null; sslDenied = false;
         final int no = ++startNo;
@@ -482,7 +548,7 @@ public class MainActivity extends Activity {
     }
 
     void openApp() {
-        showOverlay(remote ? "Verbinde über den Fernzugriff (Gira S1) …" : "Lade QC-Client …", false, false);
+        showOverlay(remote ? "Verbinde über den Fernzugriff (Gira S1) …" : "Verbinde …", false, false);
         probeError = null;
         phase = APP;
         web.loadUrl(startUrl);
@@ -586,6 +652,10 @@ public class MainActivity extends Activity {
         @Override
         public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
             if (r.isForMainFrame()) probeError = String.valueOf(e.getDescription());
+            else if (phase == APP && String.valueOf(e.getDescription()).contains("ERR_BLOCKED_BY_RESPONSE")) {   // a9: eingebettete Seite verbietet das Einbetten – qc.html entscheidet, was sie zeigt
+                String u = r.getUrl().toString();
+                if (u.matches("https?://[\\x21-\\x7e]+")) v.evaluateJavascript("window.qcFrameBlocked&&window.qcFrameBlocked(" + org.json.JSONObject.quote(u) + ")", null);
+            }
         }
 
         @Override
