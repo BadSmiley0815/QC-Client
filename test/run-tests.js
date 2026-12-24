@@ -327,6 +327,78 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   ok("Uhr-Symbol dezent: 18 px, kleiner als das Status-Symbol, Tippfläche bleibt groß (v0.9.72)", await pg.evaluate(() => { const u = document.querySelector("#cl-left .cl-uhr.p3"), s = u.querySelector("svg").getBoundingClientRect(), r = u.getBoundingClientRect(), k = (r.width / u.offsetWidth) || 1;
     return Math.round(s.width / k) === 18 && u.offsetWidth >= 100 && u.offsetHeight >= 36; }));
   if (process.env.QC_SHOT) await pg.locator("#cl-left").screenshot({ path: process.env.QC_SHOT + "/uhr-dezent.png" });
+  await pg.setViewportSize({ width: 400, height: 420 }); await pg.waitForTimeout(250); await pg.evaluate(() => clRender()); await pg.waitForTimeout(100);
+  const uph = await pg.evaluate(() => { const u = document.querySelector("#cl-left .cl-uhr.p3"); return { ph: document.getElementById("classic").classList.contains("cl-phone"), w: u.offsetWidth, l: u.offsetLeft, t: u.offsetTop, h: u.offsetHeight }; });
+  ok("am Handy: Uhr nur ein schmaler Streifen am rechten Rand der zweiten Zeile (v0.9.74)", uph.ph && uph.w === 44 && uph.l + uph.w === 453 && uph.t === 41 && uph.h >= 36, JSON.stringify(uph));
+  if (process.env.QC_SHOT) await pg.screenshot({ path: process.env.QC_SHOT + "/uhr-handy.png" });
+  // v0.9.76: Am Handy rollt die Liste frei (alle Zeilen im Rollbereich), statt zeilenweise zu blättern
+  const scr = await pg.evaluate(async () => { const sc = document.getElementById("cl-scr"), L = document.getElementById("cl-left"), B = c => L.querySelector('.cl-bar [data-cl="' + c + '"]');
+    const res = { has: !!sc, oy: sc && getComputedStyle(sc).overflowY, rows: sc ? sc.querySelectorAll(".cl-row[data-ref]").length : 0, long: sc && sc.scrollHeight > sc.clientHeight + 40, up0: B("up").disabled, dn0: B("dn").disabled };
+    sc.scrollTop = 57; await new Promise(r => setTimeout(r, 80)); res.up1 = B("up").disabled; clRender(); res.same = document.getElementById("cl-scr") === sc; res.keep = Math.round(sc.scrollTop);
+    B("dn").click(); await new Promise(r => setTimeout(r, 900)); res.dn = Math.round(sc.scrollTop);
+    sc.scrollTop = 0; await new Promise(r => setTimeout(r, 80)); res.back = CL.scr[cur]; return res; });
+  ok("am Handy rollt die Liste frei: alle Zeilen im Rollbereich, beliebiger Stand (57 px) bleibt beim Neuzeichnen stehen (v0.9.76)", scr.has && scr.oy === "auto" && scr.long && scr.rows >= 5 && scr.same && scr.keep === 57, JSON.stringify(scr));
+  ok("Pfeile der Leiste rollen eine Zeile weiter und sind am Anfang bzw. Ende gesperrt", scr.up0 && !scr.dn0 && !scr.up1 && scr.dn === 137 && scr.back === 0, JSON.stringify(scr));
+  // v0.9.75: Handy einzeilig – Name und Bedienung in einer Zeile, umschaltbar im System-Menü; v0.9.76: Mini-Uhr in der Ecke
+  const usz = await pg.evaluate(() => { const u = document.querySelector("#cl-left .cl-uhr.p3"), sv = u.querySelector("svg").getBoundingClientRect(), k = (u.getBoundingClientRect().width / u.offsetWidth) || 1; return { sv: Math.round(sv.width / k), ref: u.closest(".cl-row").dataset.ref, on: u.classList.contains("on") }; });
+  await pg.evaluate(() => { CL.top = {}; document.querySelector('#cl-sys [data-sysa="rows"]').click(); }); await pg.waitForTimeout(150);
+  const one = await pg.evaluate(ref => { const row = [...document.querySelectorAll("#cl-left .cl-row[data-ref]")].find(r => r.dataset.ref === ref), nm = row.querySelector(".cl-name"), ps = [...row.querySelectorAll(".cl-p")], m = row.querySelector(".cl-umini");
+    return { r1: row.classList.contains("r1"), h: row.offsetHeight, nr: nm.offsetLeft + nm.offsetWidth, pl: Math.min(...ps.map(p => p.offsetLeft)), pr: Math.max(...ps.map(p => p.offsetLeft + p.offsetWidth)), pt9: ps.every(p => p.offsetTop === 9),
+      btn: !!row.querySelector(".cl-uhr"), mw: m ? m.offsetWidth : 0, mr: m ? m.offsetLeft + m.offsetWidth : 0, mt: m ? m.offsetTop : -1, mc: m ? getComputedStyle(m).color : "", mon: m ? m.classList.contains("on") : null,
+      lab: document.querySelector('#cl-sys [data-sysa="rows"]').textContent, st: localStorage.getItem("hsc.clrow1"), over: document.documentElement.scrollWidth - window.innerWidth }; }, usz.ref);
+  ok("am Handy einzeilig: Zeile 56 hoch (v0.9.78), Name links, Felder daneben bis an den rechten Rand – nichts überlappt (v0.9.75)", one.r1 && one.h === 56 && one.nr <= one.pl && one.pt9 && one.pr <= 453 && (one.pr === -Infinity || one.pr >= 440) && one.over <= 0, JSON.stringify(one));
+  ok("einzeilig: statt der Uhr-Taste eine Mini-Uhr in der Ecke rechts oben, grün = aktiv, rot = aus (v0.9.76)", !one.btn && one.mw === 13 && one.mr >= 448 && one.mt <= 3 && one.mon === usz.on && one.mc === (usz.on ? "rgb(158, 196, 0)" : "rgb(224, 72, 72)"), JSON.stringify(one));
+  ok("Uhr-Taste am Handy so groß wie das Status-Symbol (24 px); Menüpunkt zeigt „einzeilig“ und merkt es sich", usz.sv === 24 && /einzeilig/.test(one.lab) && /1/.test(one.st || ""), JSON.stringify([usz, one]));
+  if (process.env.QC_SHOT) { await pg.addStyleTag({ content: "dialog{visibility:hidden!important}dialog::backdrop{display:none}" }).then(async st => { await pg.screenshot({ path: process.env.QC_SHOT + "/handy-einzeilig.png" }); await st.evaluate(e => e.remove()); }); }
+  // v0.9.78: lange Namen je Zeile – abschneiden, Lauftext oder kleiner; kurze Namen behalten 22 px
+  const nms = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), b = document.querySelector('#cl-sys [data-sysa="names"]'), out = { lab: [] };
+    const sp = () => [...document.querySelectorAll("#cl-scr .cl-row.r1 .cl-name > span")], fs = s => parseFloat(getComputedStyle(s).fontSize);
+    for (let k = 0; k < 3; k++) { clRender(); await W(60); const s = sp()[0], m = CL_NAME; out.lab.push(b.textContent);
+      s.className = ""; s.style.fontSize = ""; s.textContent = "Ein wirklich sehr langer Funktionsname zum Testen der Zeile"; clNames();   // wie beim Zeichnen: clNames() sieht den zu langen Namen
+      const oth = sp().slice(1).filter(x => !/cut|two|run/.test(x.className) && !x.style.fontSize).every(x => fs(x) === 22);
+      if (m === 2) out.fit = { f: fs(s), two: s.classList.contains("two"), h: s.offsetHeight <= 55, oth, n: sp().length };
+      if (m === 0) out.cut = { c: s.classList.contains("cut"), e: getComputedStyle(s).textOverflow, f: fs(s) };
+      if (m === 1) out.run = { r: s.classList.contains("run"), a: getComputedStyle(s.firstElementChild).animationName, d: s.firstElementChild.style.getPropertyValue("--d"), f: fs(s) };
+      b.click(); await W(60); }
+    out.st = localStorage.getItem("hsc.clname"); clRender(); await W(60); out.clean = !sp().some(x => x.textContent.startsWith("Ein wirklich")); return out; });
+  ok("einzeilig: zu langer Name wird je nach Wahl kleiner (nur diese Zeile), abgeschnitten mit … oder läuft als Lauftext; die übrigen Namen bleiben 22 px (v0.9.78)",
+    nms.fit && nms.fit.f < 22 && nms.fit.f >= 14 && nms.fit.h && nms.fit.oth && nms.fit.n > 1 && nms.cut && nms.cut.c && nms.cut.e === "ellipsis" && nms.cut.f === 22 && nms.run && nms.run.r && nms.run.a === "clrun" && /^-\d/.test(nms.run.d) && nms.run.f === 22 && nms.lab.length === 3 && /kleiner/.test(nms.lab[0]) && /abschneiden/.test(nms.lab[1]) && /Lauftext/.test(nms.lab[2]) && nms.clean, JSON.stringify(nms));
+  // v0.9.76: einzeilig – Tipp auf den Namen klappt genau diese Zeile groß auf, noch einmal klappt sie zu
+  const expd = await pg.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), rows = () => [...document.querySelectorAll("#cl-scr .cl-row[data-ref]")];
+    const i = rows().findIndex(r => r.querySelector(".cl-p:not(.cl-scn):not(.cl-open)")), ref = rows()[i].dataset.ref, row = () => rows().find(r => r.dataset.ref === ref), res = { pop0: !!document.querySelector("dialog[open]") };
+    row().querySelector(".cl-name").click(); await W(120);
+    const r = row(), p = r.querySelector(".cl-p:not(.cl-scn):not(.cl-open)").getBoundingClientRect(), k = CL.s || 1, nx = rows()[i + 1];
+    res.exp = r.classList.contains("exp") && r.classList.contains("r3"); res.h = r.offsetHeight; res.pw = Math.round(p.width / k); res.others = rows().filter(x => x !== r).every(x => x.classList.contains("r1") && x.offsetHeight === 56);
+    res.next = nx ? nx.offsetTop === r.offsetTop + r.offsetHeight : true; res.more = !!r.querySelector(".cl-more[data-open]"); res.pop1 = !!document.querySelector("dialog[open]");
+    row().querySelector(".cl-name").click(); await W(120); res.back = row().classList.contains("r1") && row().offsetHeight === 56; return res; });
+  ok("einzeilig: Tipp auf den Namen klappt nur diese Zeile groß auf (Felder 220 breit), die anderen bleiben einzeilig und rücken nach (v0.9.76)", expd.exp && expd.h >= 126 && expd.pw === 220 && expd.others && expd.next && expd.pop1 === expd.pop0, JSON.stringify(expd));
+  ok("aufgeklappt gibt es „⋯“ für „Alle Einstellungen“; noch ein Tipp auf den Namen klappt wieder zu", expd.more && expd.back, JSON.stringify(expd));
+  // v0.9.76: Stufe „groß“ – Felder doppelt so groß unter dem Namen; Rollen wahlweise rastend
+  await pg.evaluate(() => document.querySelector('#cl-sys [data-sysa="rows"]').click()); await pg.waitForTimeout(150);
+  const big = await pg.evaluate(() => { const rows = [...document.querySelectorAll("#cl-scr .cl-row[data-ref]")], row = rows.find(r => r.querySelector(".cl-p:not(.cl-scn):not(.cl-open)")) || rows[0], p = row.querySelector(".cl-p:not(.cl-scn):not(.cl-open)"), k = CL.s || 1;
+    const pr = p ? p.getBoundingClientRect() : null, rr = row.getBoundingClientRect(), nm = row.querySelector(".cl-name").getBoundingClientRect();
+    const tops = rows.map(r => r.offsetTop), hs = rows.map(r => r.offsetHeight);
+    return { r3: row.classList.contains("r3"), h: row.offsetHeight, pw: pr ? Math.round(pr.width / k) : 0, ph: pr ? Math.round(pr.height / k) : 0, below: pr ? pr.top >= nm.bottom - 2 : false, inside: pr ? pr.right <= rr.right + 1 && pr.bottom <= rr.bottom + 1 : false,
+      stack: tops.every((t, i) => i === 0 || t === tops[i - 1] + hs[i - 1]), fs: Math.round(parseFloat(getComputedStyle(row.querySelector(".cl-name")).fontSize)), lab: document.querySelector('#cl-sys [data-sysa="rows"]').textContent,
+      over: document.documentElement.scrollWidth - window.innerWidth }; });
+  ok("Stufe „groß“: Felder doppelt so groß (220 × 78) unter dem Namen, in der Zeile, Zeilen lückenlos gestapelt (v0.9.76)", big.r3 && big.h >= 126 && big.pw === 220 && big.ph === 78 && big.below && big.inside && big.stack && big.fs >= 24 && /groß/.test(big.lab) && big.over <= 0, JSON.stringify(big));
+  if (process.env.QC_SHOT) { await pg.addStyleTag({ content: "dialog{visibility:hidden!important}dialog::backdrop{display:none}" }).then(async st => { await pg.screenshot({ path: process.env.QC_SHOT + "/handy-gross.png" }); await st.evaluate(e => e.remove()); }); }
+  const snp = await pg.evaluate(() => { const b = document.querySelector('#cl-sys [data-sysa="snap"]'), sc = document.getElementById("cl-scr"), r = { a: getComputedStyle(sc).scrollSnapType, la: b.textContent }; b.click();
+    r.b = getComputedStyle(document.getElementById("cl-scr")).scrollSnapType; r.lb = b.textContent; r.al = getComputedStyle(sc.querySelector(".cl-row[data-ref]")).scrollSnapAlign; b.click(); r.c = getComputedStyle(sc).scrollSnapType; return r; });
+  ok("Rollen am Handy: frei oder rastend umschaltbar (rastend = Zeilen rasten am oberen Rand ein)", snp.a === "none" && /frei/.test(snp.la) && /y mandatory/.test(snp.b) && /rastend/.test(snp.lb) && /start/.test(snp.al) && snp.c === "none", JSON.stringify(snp));
+  await pg.evaluate(() => document.querySelector('#cl-sys [data-sysa="rows"]').click()); await pg.waitForTimeout(150);
+  /* v0.9.77: Ein neuer Wert vom HomeServer (clKo) darf Rollbereich und Leiste nicht ersetzen */
+  const kor = await pg.evaluate(async () => { const sc = document.getElementById("cl-scr"); sc.scrollTop = 57; await new Promise(r => setTimeout(r, 80));
+    const refs = [...sc.querySelectorAll(".cl-row[data-ref]")].map(r => r.dataset.ref); let ko = null; for (const [k, rs] of KOIX) if ([...rs].some(r => refs.includes(r))) { ko = k; break; }
+    if (ko == null) return { ko };
+    clKo(ko); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const s2 = document.getElementById("cl-scr"), b = document.querySelector("#cl-barh .cl-bar"); const o = { ko, same: s2 === sc, top: s2 ? s2.scrollTop : -1, bar: !!b, stray: document.querySelectorAll("#cl-left > .cl-row").length, had: sc.scrollHeight > sc.clientHeight + 57 };
+    if (s2) s2.scrollTop = 0; return o; });
+  ok("Handy: neuer Wert vom HomeServer lässt Rollbereich, Rollstand und Leiste stehen", kor.ko != null && kor.same && kor.had && Math.abs(kor.top - 57) <= 1 && kor.bar && kor.stray === 0, JSON.stringify(kor));
+  await pg.waitForTimeout(100);
+  ok("zurück auf zweizeilig: Zeile wieder 80 hoch", await pg.evaluate(() => { const r = document.querySelector("#cl-left .cl-uhr.p3").closest(".cl-row"); return r.classList.contains("r2") && r.offsetHeight === 80 && /0/.test(localStorage.getItem("hsc.clrow1") || ""); }));
+  await pg.waitForTimeout(400);
+  await pg.setViewportSize({ width: 1200, height: 900 }); await pg.waitForTimeout(250); await pg.evaluate(() => clRender()); await pg.waitForTimeout(100);
   ok("Uhr aktiv ist auch in der dritten Spalte grün, nicht rot (v0.9.64)", await pg.evaluate(() => getComputedStyle(document.querySelector("#cl-left .cl-uhr.p3.on")).color === "rgb(143, 176, 0)"));
   await pg.evaluate(u => { WSI.onmessage({ data: "12|" + u + "|0" }); tdlg.close(); }, UHR); await pg.waitForTimeout(100);
   console.log("Vorlagen-Aktionen navigation und plugin (v0.9.47)");
@@ -669,7 +741,7 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
         n: ps.length, over: document.documentElement.scrollWidth - window.innerWidth, rows: document.querySelectorAll("#cl-left .cl-row[data-ref]").length, cap: Math.floor(CL.rows / 2) }; });
     ok("Funktionszeile zweizeilig (80 hoch), Name mindestens 17 px groß", r.r2 && r.h === 80 && r.fs >= 17, JSON.stringify(r));
     ok("Felder der Vorlage stehen in der zweiten Zeile und bleiben im Bild, kein waagrechter Überlauf", r.below && r.over <= 0, JSON.stringify(r));
-    ok("pro Seite halb so viele Funktionszeilen", r.rows <= r.cap && r.cap >= 5, JSON.stringify(r));
+    ok("alle Funktionszeilen der Seite liegen im Rollbereich (v0.9.76, vorher halb so viele je Seite)", r.rows >= 1 && r.cap >= 5 && await ph.evaluate(() => !!document.querySelector("#cl-scr .cl-row[data-ref]")), JSON.stringify(r));
     await ph.setViewportSize({ width: 1366, height: 768 }); await ph.waitForTimeout(500);
     ok("breit unverändert: Zeile 40 hoch, einzeilig", await ph.evaluate(() => { const row = document.querySelector("#cl-left .cl-row[data-ref]"); return !!row && !row.classList.contains("r2") && row.offsetHeight === 40; }));
     ok("keine Seitenfehler", errs.length === 0, JSON.stringify(errs)); await ph.close(); }

@@ -3,6 +3,32 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.78 – „Klassisch“ am Handy: einzeilige Zeilen größer, Wahl für lange Namen
+- **Geändert:** Einzeilige Zeilen sind höher (56 statt 40), der Name steht in 22 statt 16 px, das Symbol davor ist 44 statt 30 groß. Die Felder aus den Vorlagen bleiben in ihrer Größe (zwei Felder plus größerer Name passen sonst nicht in die Breite); groß werden sie weiter durch Tipp auf den Namen.
+- **Neu:** System → „Lange Namen“: abschneiden (mit …), Lauftext (pendelt hin und her) oder kleiner (kleinere Schrift bis 14 px, danach zwei Zeilen). Das greift je Zeile und nur dort, wo der Name nicht passt; alle anderen Zeilen behalten die große Schrift. Voreingestellt ist „kleiner“.
+- Geprüft am nachgebauten HomeServer bei Handy-Breite; am echten Handy noch nicht ausprobiert.
+
+## 0.9.77 – „Klassisch“ am Handy: Rollen bleibt bei neuen Werten erhalten
+- **Behoben:** Kam während des Rollens ein neuer Wert vom HomeServer, wurde die Liste am Rollbereich vorbei neu gezeichnet: Die Pfeile unten verschwanden und die Liste ließ sich nicht mehr bewegen. Jetzt füllt auch diese Aktualisierung nur den Inhalt des Rollbereichs; Stand und Leiste bleiben. Aufgefallen am echten Handy (0.9.76), nachgestellt und geprüft am nachgebauten HomeServer.
+
+## 0.9.76 – „Klassisch“ am Handy: Liste rollt frei, Stufe „groß“
+- **Neu:** In „Klassisch“ am Handy rollt die Liste frei unter dem Finger (Menü, Raumlisten, Funktionsseiten), statt zeilenweise zu blättern. Die Pfeile der Leiste rollen weich weiter. Wer das Einrasten mag: System → „Rollen am Handy: rastend“ – dann bleibt die Liste immer an einer Zeile stehen.
+- **Neu:** „Zeilen am Handy“ hat eine dritte Stufe „groß“: Name oben in großer Schrift, darunter die Felder 1 und 2 doppelt so groß nebeneinander; ein drittes Feld (Wert, Soll/Ist) steht doppelt groß in einer eigenen Zeile darunter. Gedacht für die Bedienung mit dem Daumen. Kopfzeile und Leisten bleiben, wie sie sind.
+- **Neu:** Einzeilig am Handy: Ein Tipp auf den Namen klappt genau diese Funktion groß auf (Name oben, Felder doppelt so groß, dazu die Uhr-Taste und „⋯“ für „Alle Einstellungen“); noch ein Tipp klappt sie wieder zu. Die anderen Zeilen bleiben einzeilig.
+- **Geändert:** Einzeilig zeigt eine Funktion mit Zeitschaltuhr statt der Uhr-Taste eine Mini-Uhr in der Ecke rechts oben: grün = Uhr aktiv, rot = aus. Die Felder rücken dafür an den rechten Rand, der Name bekommt mehr Platz.
+- Auf den Tasten einer Zeile setzt das Rollen weiterhin nicht an (sie schalten wie im QuadClient beim Berühren). Am großen Bildschirm bleibt das Blättern unverändert.
+- Geprüft am nachgebauten HomeServer im Browser bei Handy-Breite. Am echten Gerät nicht ausprobiert.
+
+## 0.9.75 – „Klassisch“ am Handy: Zeilen ein- oder zweizeilig, Uhr größer
+- **Neu:** In „Klassisch“ am Handy lassen sich die Funktionszeilen einzeilig stellen (System → „Zeilen am Handy“): Name – Bedienung – Uhr stehen dann in einer 40 hohen Zeile, es passen doppelt so viele Zeilen auf die Seite. Das Symbol ist dabei kleiner, lange Namen brechen auf zwei Zeilen um. Voreinstellung bleibt zweizeilig; die Wahl wird gemerkt.
+- **Geändert:** Das Uhr-Symbol der Zeitschaltuhr ist am Handy so groß wie das Status-Symbol (24 statt 18 px).
+- Geprüft am nachgebauten HomeServer im Browser bei Handy-Breite. Am echten Gerät nicht ausprobiert.
+
+## 0.9.74 – „Klassisch“: Wischen blättert, Uhr am Handy schmaler
+- **Neu:** In „Klassisch“ blättert Wischen: Finger auf der Liste hoch oder runter ziehen bewegt sie zeilenweise, so weit der Finger wandert – dieselbe Wirkung wie die Pfeile. Auf den Tasten einer Zeile (EIN/AUS, Jalousie …) blättert Wischen nicht, weil diese wie im QuadClient schon beim Berühren schalten; dort also auf dem Namen oder der freien Fläche ansetzen.
+- **Geändert:** In „Klassisch“ am Handy belegt das Uhr-Symbol der Zeitschaltuhr nur noch einen schmalen Streifen am rechten Rand der Zeile (44 statt 110 breit, gut ein Drittel). Am großen Bildschirm bleibt es in der dritten Spalte.
+- Geprüft am nachgebauten HomeServer im Browser bei Handy-Breite. Am echten Gerät nicht ausprobiert.
+
 ## 0.9.73 – Android-App: Wechsel zwischen lokal und Fernzugriff ohne Neuladen
 - **Neu:** In der Android-App (Hülle ab a8) bleibt die Seite stehen, wenn das Handy das WLAN verlässt oder betritt: Der Client prüft, ob der HomeServer im Netz antwortet, und verbindet still direkt oder über den Fernzugriff neu. Das Zeichen in der Kopfzeile (Haus/Wolke) wechselt mit; ein Hinweis erscheint erst, wenn es länger als 4 Sekunden dauert.
 - Bricht die Verbindung ab, prüft der Client in der App zuerst still den Weg, bevor „Verbindung unterbrochen“ erscheint.
