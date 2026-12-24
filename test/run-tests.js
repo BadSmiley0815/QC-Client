@@ -360,6 +360,12 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   ok("ein einzelner Text auf einer Fläche („AUS“) steht mittig (12 statt 3), zwei Texte und der Stil „Gira“ behalten die Lage der Vorlage (v0.9.79)",
     mid.one.length === 1 && mid.one[0][1] === 12 && mid.two.length === 2 && mid.two[0][1] === 3 && mid.two[1][1] === 22 && mid.gira[0][1] === 3, JSON.stringify(mid));
   ok("einzeilig: dezente Linie am linken Rand jedes Felds (v0.9.79)", !mid.line || (mid.line[0] === "1px" && mid.line[1] === "0px" && mid.line[2]), JSON.stringify(mid.line || "kein Feld auf der Demo-Seite"));
+  // v0.9.82: Szenen-Tasten einzeilig ohne Zwischenraum – die Linie am linken Rand steht mittig zwischen zwei Tasten
+  const scn = await pg.evaluate(() => { const X = { cond: () => true, enabled: () => true, par: () => "", txt: v => v || "", raw: () => "", eq: () => false, range: () => false };
+    const T = new DOMParser().parseFromString('<t><panel pos="1"><action_down click="1"/><action_down click="2"/></panel><panel pos="2"><action_down click="1"/><action_down click="2"/></panel></t>', "text/xml").documentElement;
+    const keep = CL.big; CL.big = false; const d = document.createElement("div"); d.innerHTML = clScenes("x", {}, T, X); CL.big = keep;
+    return { m: CL_ROWM, b: [...d.querySelectorAll(".cl-scn")].map(e => [parseFloat(e.style.left), parseFloat(e.style.width)]) }; });
+  ok("einzeilig: vier Szenen-Tasten schließen lückenlos an (189 … 449), die Trennlinie steht mittig (v0.9.82)", scn.m === 1 && scn.b.length === 4 && scn.b[0][0] === 189 && scn.b.every((b, k) => b[1] === 65 && (!k || b[0] === scn.b[k - 1][0] + 65)), JSON.stringify(scn));
   // v0.9.80: Linien vor den Feldern einstellbar – aus, dezent, deutlich
   const lin = await pg.evaluate(async () => { const b = document.querySelector('#cl-sys [data-sysa="lines"]'), c = document.getElementById("classic"), out = [];
     const d = document.createElement("div"); d.className = "cl-row r1"; d.innerHTML = '<div class="cl-p"></div>'; document.getElementById("cl-scr").appendChild(d);

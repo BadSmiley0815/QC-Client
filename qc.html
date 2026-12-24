@@ -629,7 +629,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.81";
+const VERSION = "0.9.82";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* v0.9.70 – Android-App (Hülle ab 5): „direkt im Netz“ und „über den Gira S1“ sind zwei Adressen, der Browser trennt deren
@@ -3645,7 +3645,8 @@ function clScenes(ref, el, T, X) {
     const zs = [...new Set(clActs(P, X).map(a => a.getAttribute("click") || "1"))].sort((a, b) => a - b);
     zs.forEach(z => btns.push({ pos, z })); }
   if (!btns.length || btns.length > 4) return "";
-  const ph = clPhone(), one = ph && CL_ROWM === 1 && !CL.big, W = one ? 260 : ph ? 445 : 222, g = 4, bw = (W - (btns.length - 1) * g) / btns.length, mode = String(X.par("$par_button_mode") || "0");   // Handy: Tasten über die ganze zweite Zeile
+  const ph = clPhone(), one = ph && CL_ROWM === 1 && !CL.big, W = one ? 260 : ph ? 445 : 222, g = one ? 0 : 4, bw = (W - (btns.length - 1) * g) / btns.length, mode = String(X.par("$par_button_mode") || "0");   // Handy: Tasten über die ganze zweite Zeile
+  // einzeilig (v0.9.82): ohne Zwischenraum – die Linie am linken Rand jeder Taste steht so genau mittig zwischen zwei Tasten (die Fläche ist ringsum 3 px eingerückt)
   return btns.map((b, k) => { const suf = k ? "_" + (k + 1) : "", x = (one ? 189 : ph ? 4 : 343) + k * (bw + g);
     const bg = qf(X.par("$par_push_ico" + suf), true), ic = mode !== "0" && qf(X.par("$par_button_icon" + suf));
     const t = mode !== "1" ? (X.txt("$par_push" + suf) || X.txt("#SZENE")) : "";
