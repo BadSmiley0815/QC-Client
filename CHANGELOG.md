@@ -3,6 +3,12 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.73 – Android-App: Wechsel zwischen lokal und Fernzugriff ohne Neuladen
+- **Neu:** In der Android-App (Hülle ab a8) bleibt die Seite stehen, wenn das Handy das WLAN verlässt oder betritt: Der Client prüft, ob der HomeServer im Netz antwortet, und verbindet still direkt oder über den Fernzugriff neu. Das Zeichen in der Kopfzeile (Haus/Wolke) wechselt mit; ein Hinweis erscheint erst, wenn es länger als 4 Sekunden dauert.
+- Bricht die Verbindung ab, prüft der Client in der App zuerst still den Weg, bevor „Verbindung unterbrochen“ erscheint.
+- Rückfall: Lässt der Fernzugriff Abrufe von der Adresse des HomeServers aus nicht zu, lädt die App die Seite wie bisher über den Fernzugriff (dann wieder mit Neuladen beim Wechsel, aber auf derselben Seite).
+- Geprüft am nachgebauten HomeServer im Browser. Am echten Gerät (Pixel 9, ise Remote Access) hat der Nutzer am 24.12.2026 bestätigt, dass der Wechsel klappt; ob dabei der Weg ohne Neuladen oder der Rückfall griff, ist nicht aus einem Protokoll belegt.
+
 ## 0.9.72 – Uhr-Symbol dezenter
 - **Geändert:** In „Klassisch“ ist das Uhr-Symbol der Zeitschaltuhr in der dritten Spalte kleiner (18 statt 26 px), dünner gezeichnet und bei „Uhr aus“ gedämpft rot statt kräftig rot. Grün = aktiv, rot = aus bleibt; die Tippfläche ist so groß wie bisher. In „Modern“ war das Symbol schon klein und grau und bleibt unverändert.
 - Anleitung: In `android/README.md` steht jetzt Schritt für Schritt, wo im Gira Geräteportal der Authentifizierungsschlüssel für den Fernzugriff zu finden ist – und dass der Aktivierungscode nicht gemeint ist.

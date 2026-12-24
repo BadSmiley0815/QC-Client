@@ -3,6 +3,13 @@
 Stand der Hülle (`-a<Nr>` hinter der Version von `qc.html`), neueste oben.
 Änderungen am QC-Client selbst stehen in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+## a8 – Wechsel zwischen lokal und Fernzugriff ohne Neuladen
+- Ist der Fernzugriff eingerichtet, bleibt die Seite unter der Adresse des HomeServers geladen. Beim Netzwechsel und bei der Rückkehr aus dem Hintergrund ruft die App nur noch `qcNet()` in `qc.html` (ab 0.9.73) auf; die Seite prüft den Weg und verbindet still neu. Kein dunkler Schirm, kein Neuladen.
+- ID und Schlüssel bekommt nur die eigene Seite (`/qc-app/store` mit `x-qc-ra`, gleiche Prüfung wie beim gemeinsamen Speicher).
+- Rückfall: Meldet die Seite, dass Abrufe über den Fernzugriff von der Adresse des HomeServers aus nicht gehen (`/qc-app/fernzugriff-alt`), lädt die App sie wie bisher über den Fernzugriff.
+- Geprüft im Browser am nachgebauten HomeServer (Wechsel des Wegs, Zeichen, kein Neuladen). Im Emulator: Start mit und ohne erreichbaren Server, Hintergrund und Rückkehr ohne Absturz.
+- Am echten Gerät (Pixel 9, ise Remote Access) vom Nutzer am 24.12.2026 bestätigt: Der Wechsel zwischen WLAN und Mobilfunk klappt. Ob dabei der neue Weg ohne Neuladen oder der Rückfall griff, ist nicht aus einem Protokoll belegt.
+
 ## a7 – Wechsel der Verbindung ohne Sprung ins Menü
 - Beim Wechsel zwischen lokal und Fernzugriff zeigt die App „Wechsle die Verbindung …“ und prüft schneller (rund 1 s nach dem Netzwechsel statt 2,5 s). `qc.html` ab 0.9.71 öffnet danach wieder dieselbe Seite.
 - Anlass: Bildschirmaufnahme des Nutzers (WLAN ein und aus) – nach jedem Wechsel stand die App im Menü. Der Wechsel selbst ist auf keinem Gerät neu ausprobiert.

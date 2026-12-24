@@ -972,6 +972,31 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     await p2.waitForSelector("#ldiagbox:not(.hidden)", { timeout: 8000 }); await p2.waitForTimeout(200);
     ok("Fehlversuch ohne erreichbaren HomeServer: gemerktes Passwort bleibt", JSON.parse(shell.login).pass === "PwGeheim1" && await p2.evaluate(() => store.get("login", {}).pass === "PwGeheim1"), shell.login.replace(/PwGeheim1/, "…"));
     ok("Aufrufe an den Speicher nennen die eigene Seite als Referer", bad.length === 0, bad.join(",")); await p2.close(); await cx.close(); }
+  console.log("Android-App: Wechsel zwischen direkt und Fernzugriff ohne Neuladen (v0.9.73)");
+  { const pw = await start(b, "Demo");
+    const r0 = await pw.evaluate(() => ({ ra: RA === null && RA2 === null, c: document.getElementById("connic").dataset.c }));
+    ok("im Browser: kein zweiter Weg, Zeichen „lokal“", r0.ra && r0.c === "lokal", JSON.stringify(r0));
+    const RAO = "https://hs-test-u-gi0123456.httpaccess.net", alt = []; let raUp = true; pw.on("request", q => { if (q.url().includes("/qc-app/fernzugriff-alt")) alt.push(1); });
+    await pw.route(RAO + "/**", r => raUp ? r.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, body: "" }) : r.abort());
+    await pw.evaluate(() => { window.__mark = 1; go("r:" + P_.floors[0].rooms[0].id); window.__seen = []; const W = window.WebSocket; window.WebSocket = class extends W { constructor(u) { super(u); window.__seen.push(u); } };
+      RA2 = { host: location.host, val: "u", id: "gi0123456", key: "Ge+heim/1=", base: "hs-test-u-gi0123456.httpaccess.net" }; lanUp = async () => false; });
+    const before = await pw.evaluate(() => cur);
+    await pw.evaluate(() => qcNet()); await pw.waitForTimeout(400);
+    const r1 = await pw.evaluate(() => ({ u: window.__seen.slice(-1)[0] || "", c: document.getElementById("connic").dataset.c, cl: document.getElementById("cl-conn").dataset.c, mark: window.__mark, cur, ban: document.getElementById("banner").classList.contains("hidden"),
+      pr: hsU("/quad/client/client_project.xml?1"), log: document.getElementById("log").textContent }));
+    ok("HomeServer antwortet nicht im Netz: WebSocket geht über den Fernzugriff, Schlüssel hängt an", r1.u.startsWith("wss://hs-test-u-gi0123456.httpaccess.net/quad/ws?authorization=") && r1.u.endsWith("&sdaAKey=" + encodeURIComponent("Ge+heim/1=")), r1.u.replace(/=[^&]+/g, "=…"));
+    ok("Abrufe gehen an dieselbe Fernzugriffs-Adresse", r1.pr === "https://hs-test-u-gi0123456.httpaccess.net/quad/client/client_project.xml?1&sdaAKey=" + encodeURIComponent("Ge+heim/1="));
+    ok("kein Neuladen, dieselbe Seite, kein Hinweis-Balken, Zeichen in beiden Ansichten „s1“", r1.mark === 1 && r1.cur === before && r1.ban && r1.c === "s1" && r1.cl === "s1", JSON.stringify({ m: r1.mark, c: r1.c, cl: r1.cl, ban: r1.ban }));
+    ok("Schlüssel steht nicht im Protokoll", !r1.log.includes("Ge+heim") && !r1.log.includes(encodeURIComponent("Ge+heim/1=")) && r1.log.includes("Weg: über den Fernzugriff"));
+    await pw.evaluate(() => { lanUp = async () => true; qcNet(); }); await pw.waitForTimeout(400);
+    const r2 = await pw.evaluate(() => ({ u: window.__seen.slice(-1)[0] || "", c: document.getElementById("connic").dataset.c, mark: window.__mark, cur }));
+    ok("HomeServer antwortet wieder im Netz: zurück auf direkt, weiter ohne Neuladen", r2.u.startsWith("wss://hs.test/quad/ws?") && !r2.u.includes("sdaAKey") && r2.c === "lokal" && r2.mark === 1 && r2.cur === before, r2.u.replace(/=[^&]+/g, "=…"));
+    const n = await pw.evaluate(() => window.__seen.length); await pw.evaluate(() => qcNet()); await pw.waitForTimeout(300);
+    ok("Weg unverändert und Verbindung steht: keine neue Verbindung", await pw.evaluate(() => window.__seen.length) === n);
+    ok("solange Abrufe über den Fernzugriff antworten: kein Rückfall", alt.length === 0);
+    raUp = false; await pw.evaluate(() => { lanUp = async () => false; qcNet(); }); await pw.waitForTimeout(900);
+    ok("Abrufe über den Fernzugriff scheitern (keine Freigabe): Rückfall – die Hülle soll die Seite über den Fernzugriff laden", alt.length === 1, String(alt.length));
+    await pw.close(); }
   console.log("Nach dem Neuladen weiter auf derselben Seite statt auf der Startseite (v0.9.71)");
   { const pw = await start(b, "Demo");
     await pw.evaluate(() => { store.set("start", "m"); go("m:0"); const r = P_.floors[0].rooms[0].id; go("r:" + r); CL.top[cur] = 2; renderView(); });

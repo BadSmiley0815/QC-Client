@@ -12,7 +12,7 @@
 # Hinweis: Datei rein ASCII halten (PowerShell 5.1 liest Skripte ohne BOM als ANSI).
 param(
     [string]$ToolsDir = "$env:LOCALAPPDATA\QC-Client-Android",
-    [int]$ShellRev = 7,          # Stand der Huelle, erhoehen bei Aenderungen an android\ (siehe android\CHANGELOG.md)
+    [int]$ShellRev = 8,          # Stand der Huelle, erhoehen bei Aenderungen an android\ (siehe android\CHANGELOG.md)
     [string]$QcHtml = '',        # andere qc.html als die des Repos einbauen (zum Ausprobieren)
     [string]$OutDir = '',        # Ausgabeordner, Vorgabe android\build
     [switch]$Debuggable          # debuggable: WebView laesst sich ueber chrome://inspect ansehen

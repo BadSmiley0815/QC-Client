@@ -596,7 +596,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.72";
+const VERSION = "0.9.73";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* v0.9.70 – Android-App (Hülle ab 5): „direkt im Netz“ und „über den Gira S1“ sind zwei Adressen, der Browser trennt deren
@@ -924,16 +924,25 @@ const TIMERS = new Map();  // Uhr-ID -> { active, pts: Map(Nr -> Ziffernkette) }
    geöffnet (im Browser von Hand, in der Android-App durch die Hülle). Daran erkennt der Client den Fernzugriff: Alle Abrufe und
    der WebSocket gehen dann an dieselbe Herkunft, und jeder bekommt den Schlüssel als Parameter angehängt.
    Der Schlüssel ist ein Zugangsgeheimnis: Er wird nirgends gespeichert und im Protokoll unkenntlich gemacht. */
-const RA = (() => { const m = /^(.+)-([suh])(\d*)-([a-z0-9]+)\.httpaccess\.net$/i.exec(location.hostname || ""); if (!m) return null;
+const RA_LOC = (() => { const m = /^(.+)-([suh])(\d*)-([a-z0-9]+)\.httpaccess\.net$/i.exec(location.hostname || ""); if (!m) return null;
   const ip = /^\d{1,3}(-\d{1,3}){3}$/.test(m[1]) ? m[1].replace(/-/g, ".") : m[1];
   return { host: ip + (m[3] ? ":" + m[3] : ""), val: m[2].toLowerCase(), id: m[4].toLowerCase(), key: new URLSearchParams(location.search).get("sdaAKey") || "" }; })();
+if (RA_LOC) RA_LOC.base = location.host;
+/* v0.9.73 – beide Wege in einer Seite (Android-Hülle ab Stand 8): Die Seite bleibt unter der Adresse des HomeServers geladen und
+   wechselt nur die Verbindung – direkt im Netz oder über den Fernzugriff –, ohne neu zu laden. RA ist der gerade benutzte
+   Fernzugriff (null = direkt), RA2 der in der App eingerichtete. Die Hülle gibt ID und Schlüssel nur der eigenen Seite. */
+let RA = RA_LOC, RA2 = null;
+if (!RA_LOC && SHELL >= 8) try { const x = new XMLHttpRequest(); x.open("GET", "/qc-app/store", false); x.setRequestHeader("x-qc-ra", "1"); x.send();
+  const o = x.status === 200 ? JSON.parse(x.responseText) : null, p = location.port;
+  if (o && o.id && o.key) RA2 = { host: location.host, val: "u", id: o.id, key: o.key, base: location.hostname.replace(/\./g, "-") + "-u" + (p && p !== "443" ? p : "") + "-" + o.id + ".httpaccess.net" };
+} catch (e) {}
 const raKey = u => u + (u.includes("?") ? "&" : "?") + "sdaAKey=" + encodeURIComponent(RA.key);
 /* Adresse auf dem HomeServer: lokal https://<HS><Pfad>, im Fernzugriff dieselbe Herkunft wie die Seite plus Schlüssel. */
-const hsU = (path, ws) => RA ? raKey((ws ? "wss://" : "https://") + location.host + path) : (ws ? "wss://" : "https://") + cfg.host + path;
+const hsU = (path, ws) => RA ? raKey((ws ? "wss://" : "https://") + RA.base + path) : (ws ? "wss://" : "https://") + cfg.host + path;
 /* Fernzugriff: Adresse eines anderen Geräts im Heimnetz (Kamera) umschreiben. Mit Anmeldung in der Adresse bleibt sie, wie sie ist. */
 function raMap(u) { if (!RA || !u) return u;
   try { const x = new URL(u, location.href); if (!/^https?:$/.test(x.protocol) || x.username || x.searchParams.has("sdaAKey")) return u;
-    if (x.host === location.host) return raKey(x.href);
+    if (x.host === RA.base) return raKey(x.href);
     const lan = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.hostname) || x.hostname === RA.host.replace(/:\d+$/, ""); if (!lan) return u;
     const tls = x.protocol === "https:", port = x.port && x.port !== (tls ? "443" : "80") ? x.port : "";
     return raKey("https://" + x.hostname.replace(/\./g, "-") + "-" + (tls ? "u" : "h") + port + "-" + RA.id + ".httpaccess.net" + x.pathname + x.search); } catch (e) { return u; } }
@@ -952,12 +961,36 @@ function setState(s, msg, btn) {
 
 /* ---------------- Verbindung ---------------- */
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
+/* Welcher Weg? Antwortet der HomeServer im Netz (kurze Probe), dann direkt, sonst über den Fernzugriff. */
+let wayNo = 0, quietT = 0;
+let lanUp = async () => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 1200);
+  try { await fetch("https://" + location.host + "/?probe=" + Date.now(), { mode: "no-cors", cache: "no-store", signal: ac.signal }); return true; } catch (e) { return false; } finally { clearTimeout(t); } };
+function setWay(ra) { if (RA === ra) return; RA = ra; connIcon(); log("··", ra ? "Weg: über den Fernzugriff (Gira S1)" : "Weg: direkt im Netz"); }
 function connect() {
+  if (!RA2) { connectWs(); return; }
+  clearTimeout(retryTimer); const my = ++wayNo;
+  lanUp().then(up => { if (my !== wayNo) return; setWay(up ? null : RA2); connectWs(); });
+}
+/* Die Hülle meldet einen Netzwechsel (WLAN betreten oder verlassen) oder die Rückkehr aus dem Hintergrund: Weg neu prüfen und
+   still neu verbinden – die Seite bleibt, wie sie ist. Ein Hinweis erscheint erst, wenn es länger als 4 s dauert. */
+window.qcNet = () => { if (!RA2 || !cfg.pass || $("app").classList.contains("hidden")) return;
+  const my = ++wayNo;
+  lanUp().then(up => { if (my !== wayNo) return; const want = up ? null : RA2;
+    if (want === RA && ws && ws.readyState <= 1) return;
+    log("··", "Netz hat gewechselt"); quietT = Date.now(); retry = 0; setWay(want); connectWs(); }); };
+window.addEventListener("online", () => window.qcNet());
+/* Abrufe über den Fernzugriff von der Adresse des HomeServers aus gehen nicht (der Fernzugriff reicht die Freigabe des HS für
+   fremde Seiten nicht durch): zurück zum bisherigen Verfahren – die Hülle lädt die Seite über den Fernzugriff. */
+let raOldDone = false;
+function raOld() { if (raOldDone) return; raOldDone = true; log("··", "Abrufe über den Fernzugriff von dieser Seite aus nicht möglich – Seite wird über den Fernzugriff geladen"); resumeSave(true); location.href = "/qc-app/fernzugriff-alt"; }
+function connectWs() {
   clearTimeout(retryTimer); clearInterval(kaTimer); clearInterval(tickTimer);
   if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} }
   gotHello = false; connT = Date.now();
   const url = hsU("/quad/ws?authorization=" + encodeURIComponent(b64(cfg.user + ":" + cfg.pass)), true);
-  setState("off", P_ ? "Verbinde …" : null);
+  const quiet = Date.now() - quietT < 1500, myT = connT;
+  setState("off", P_ && !quiet ? "Verbinde …" : null);
+  if (quiet) setTimeout(() => { if (myT === connT && state === "off" && P_) setState("off", "Verbinde …"); }, 4000);
   log("··", "verbinde mit " + cfg.host + (RA ? " über Fernzugriff (Gira S1)" : ""));
   try { ws = new WebSocket(url); } catch (e) { fail("Adresse ungültig"); return; }
   ws.binaryType = "arraybuffer";
@@ -977,6 +1010,7 @@ function connect() {
     clearInterval(kaTimer);
     log("··", "getrennt, Code " + ev.code + (gotHello ? " nach " + Math.round((Date.now() - connT) / 1000) + " s" : " (vor der Anmeldung)"));   // Dauer: zeigt, ob ein Abbruch nach festem Leerlauf kommt
     if (!gotHello && !P_) { loginDiag("close", ev); return; }
+    if (gotHello && RA2 && retry === 0 && Date.now() - connT > 5000) { retry++; quietT = Date.now(); connect(); return; }   // beide Wege: erst still den Weg neu prüfen
     if (gotHello) { schedule(Math.min(30, 2 ** retry++), "Verbindung unterbrochen"); return; }
     // Vor der Anmeldung gescheitert: ist der HS weg (Neustart) oder lehnt er die Anmeldung ab (Sperre)?
     reachable(cfg.host).then(up => {
@@ -1054,7 +1088,7 @@ async function loginDiag(kind, ev) {
     "Passwort: " + (cfg.pass ? "eingegeben" : "LEER") + ", Sonderzeichen " + odd(cfg.pass) + ", Leerzeichen am Rand " + sp(cfg.pass),
     "Browser: " + navigator.userAgent,
     "Protokoll:", ...$("log").textContent.split("\n").filter(Boolean).slice(0, 8).reverse().map(l => "  " + esc2(l))
-  ].filter(Boolean).map(l => RA ? raHide(l).split(RA.key).join("…").split(location.host).join("<Fernzugriff>") : l).join("\n");
+  ].filter(Boolean).map(l => RA ? raHide(l).split(RA.key).join("…").split(RA.base).join("<Fernzugriff>") : l).join("\n");
   $("ldiagbox").classList.remove("hidden");
 }
 function fail(msg) {
@@ -1099,7 +1133,8 @@ async function onMsg(ev) {
 }
 const hash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ":" + h; };
 async function fetchProject() {
-  const r = await fetch(hsU("/quad/client/client_project.xml?" + sid));
+  let r; try { r = await fetch(hsU("/quad/client/client_project.xml?" + sid)); }
+  catch (e) { if (RA && RA === RA2 && ws && ws.readyState === 1 && gotHello) raOld(); throw e; }
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.text();
 }
@@ -2809,7 +2844,7 @@ function efDemoOff() { HOSTS.forEach(h => { if (h.plug && efCls(h.plug.cls) && h
    Bilder vom HS selbst (Endpunkt): in der Einzelansicht fast live – nächstes Bild, sobald das vorige da ist (höchstens CAM_FPS/s). */
 const CAM_FPS = 5;
 const camSrc = (u, bust) => u ? raMap(u + (bust ? (u.includes("?") ? "&" : "?") + "_t=" + Date.now() : "")) : "";   // v0.9.69: im Fernzugriff umgeschrieben
-const camLocal = u => { try { const x = new URL(u, location.href); return (x.hostname === cfg.host || (!!RA && x.host === location.host)) && x.protocol === "https:"; } catch (e) { return false; } };
+const camLocal = u => { try { const x = new URL(u, location.href); return (x.hostname === cfg.host || (!!RA && x.host === RA.base)) && x.protocol === "https:"; } catch (e) { return false; } };
 /* Kamera-Proxy (Logikbaustein 14783): Kamera mit Anmeldung über https://<HS>/kamera/<name>.jpg|.mjpg?k=<Schlüssel>.
    Zuordnung über den Namen: Plugin „Einfahrt“ = Baustein „einfahrt“ (klein, ä→ae, nur Buchstaben/Ziffern). */
 const camNorm = s => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "");
@@ -4068,12 +4103,13 @@ function raDlg() {
 }
 if (RA_BTN) { $("lrabtn").classList.remove("hidden"); $("lrabtn").onclick = raDlg; }
 /* v0.9.70: kleines Zeichen in der Kopfzeile beider Ansichten – Haus = direkt im Netz, Wolke = über den Gira S1.
-   Der Weg steht mit dem Laden der Seite fest (RA) und ändert sich bis zum nächsten Start nicht. */
-{ const t = RA ? "Verbunden über den Gira S1 (Fernzugriff)" : "Direkt im Netz verbunden (lokal)";
+   v0.9.73: Wechselt die App den Weg im Betrieb (setWay), wechselt das Zeichen mit. */
+function connIcon() { const t = RA ? "Verbunden über den Gira S1 (Fernzugriff)" : "Direkt im Netz verbunden (lokal)";
   const ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     + (RA ? '<path d="M7 18.5a4.5 4.5 0 0 1-.7-8.95A6 6 0 0 1 18 10.6a4 4 0 0 1-.5 7.9z"/>' : '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>') + "</svg>";
   for (const id of ["connic", "cl-conn"]) { const e = $(id); e.innerHTML = ic; e.dataset.c = RA ? "s1" : "lokal"; e.title = t; e.setAttribute("aria-label", t); }
   $("connic").onclick = () => $("sysbtn").click(); }
+connIcon();
 $("bnow").onclick = connectNow;
 /* ☰: am Handy klappt die Seitenleiste auf, am großen Bildschirm wird sie aus-/eingeblendet (wird gemerkt) */
 const navMobile = () => document.documentElement.classList.contains("nar");   // v0.9.67: folgt der eingestellten Größe
@@ -4128,7 +4164,7 @@ document.addEventListener("visibilitychange", () => {   // nach Standby sofort n
 (function init() {
   const def = location.protocol === "https:" && location.hostname ? location.hostname : "";
   $("lver").textContent = "v" + VERSION; $("lhost").value = cfg.host || def; $("luser").value = cfg.user || "";
-  if (RA) {                                                    // v0.9.69 Fernzugriff: Die Adresse des HS steht in der Adresse der Seite
+  if (RA_LOC) {                                                // v0.9.69 Fernzugriff: Die Adresse des HS steht in der Adresse der Seite
     $("lhost").value = RA.host; $("lhost").readOnly = true; $("lra").classList.remove("hidden"); $("lcert").parentElement.classList.add("hidden");
     const cb = document.querySelector('[data-clr="lhost"]'); if (cb) cb.style.display = "none";
     if (!RA.key) { $("lmsg").className = "msg err"; $("lmsg").textContent = "Fernzugriff: In der Adresse fehlt der Authentifizierungsschlüssel (sdaAKey)."; return; }

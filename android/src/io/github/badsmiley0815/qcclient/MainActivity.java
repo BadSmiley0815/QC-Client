@@ -79,7 +79,7 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     static final String ACTION_SETUP = "io.github.badsmiley0815.qcclient.SETUP";
-    static final String APP_PATH = "/qc-app/qc.html", RA_PATH = "/qc-app/fernzugriff", STORE_PATH = "/qc-app/store";
+    static final String APP_PATH = "/qc-app/qc.html", RA_PATH = "/qc-app/fernzugriff", OLD_PATH = "/qc-app/fernzugriff-alt", STORE_PATH = "/qc-app/store";
     static final String K_ADDR = "addr", K_PIN = "pin.", K_RA_ID = "ra.id", K_RA_KEY = "ra.key";
     static final int BG = 0xFF141716, INK = 0xFFE9ECE9, MUTED = 0xFF9AA29D, ACC = 0xFF8AB800, ACC_INK = 0xFF131A00, ERR = 0xFFFF6B5B;
     static final int PROBE = 1, APP = 2;
@@ -93,6 +93,10 @@ public class MainActivity extends Activity {
 
     volatile String lanHost;     // der HomeServer im eigenen Netz (bleibt, auch wenn host auf den Fernzugriff zeigt)
     boolean checking, resumed, switching;
+    /* dual: Die Seite bleibt unter der Adresse des HomeServers geladen und wechselt selbst zwischen direkt und Fernzugriff
+       (qc.html ab 0.9.73) – kein Neuladen beim Netzwechsel. forceOld: Die Seite hat gemeldet, dass das über den Fernzugriff
+       nicht geht; bis zum Ende der App gilt wieder das alte Verfahren (Seite über den Fernzugriff laden). */
+    boolean dual, forceOld;
     final Handler ui = new Handler(Looper.getMainLooper());
     final Runnable recheckLater = new Runnable() { public void run() { recheck(); } };
     ConnectivityManager.NetworkCallback netCb;
@@ -198,7 +202,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setSupportMultipleWindows(false);           // target=_blank läuft über shouldOverrideUrlLoading
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android/5");   // 3: Seite „Fernzugriff“, 4: Diagnose QCShell.wsProbe, 5: gemeinsamer Speicher /qc-app/store
+        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android/8");   // 3: Seite „Fernzugriff“, 4: Diagnose QCShell.wsProbe, 5: gemeinsamer Speicher /qc-app/store, 8: beide Wege in einer Seite (qcNet)
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web.addJavascriptInterface(new Bridge(), "QCShell");
         web.setWebViewClient(new Client());
@@ -414,12 +418,14 @@ public class MainActivity extends Activity {
         switching = false;
         probeError = null; sslDenied = false;
         final int no = ++startNo;
-        if (raHost() == null) { startLocal(); return; }
-        /* Fernzugriff eingerichtet: kurz prüfen, ob der HomeServer im Netz antwortet – wenn ja lokal, sonst über den S1. */
+        if (raHost() == null) { dual = false; startLocal(); return; }
+        dual = bundled && !forceOld;
+        /* Fernzugriff eingerichtet: kurz prüfen, ob der HomeServer im Netz antwortet – wenn ja lokal (mit Zertifikatsprobe),
+           sonst die Seite ohne Probe öffnen (dual: sie verbindet selbst über den S1) oder über den S1 laden. */
         final String h = lanHost; final int p = port > 0 ? port : 443;
         new Thread(new Runnable() { public void run() {
             final boolean local = reachable(h, p);
-            runOnUiThread(new Runnable() { public void run() { if (no != startNo || isFinishing()) return; if (local) startLocal(); else startRemote(); } });
+            runOnUiThread(new Runnable() { public void run() { if (no != startNo || isFinishing()) return; if (local) startLocal(); else if (dual) openApp(); else startRemote(); } });
         } }).start();
     }
 
@@ -433,6 +439,7 @@ public class MainActivity extends Activity {
     void recheck() {
         if (checking || phase != APP || isFinishing() || raDialog != null || lanHost == null || overlay.getVisibility() == View.VISIBLE) return;
         if (prefs.getString(K_RA_ID, "").isEmpty() || prefs.getString(K_RA_KEY, "").isEmpty()) return;
+        if (dual) { web.evaluateJavascript("window.qcNet&&window.qcNet()", null); return; }   // die Seite wechselt den Weg selbst, ohne Neuladen
         checking = true;
         final int no = startNo; final boolean was = remote; final String h = lanHost; final int p = port > 0 ? port : 443;
         new Thread(new Runnable() { public void run() {
@@ -541,6 +548,10 @@ public class MainActivity extends Activity {
             Uri u = r.getUrl();
             String au = authority;
             if (STORE_PATH.equals(u.getPath()) && sameHost(u)) return storeRequest(r);
+            if (r.isForMainFrame() && OLD_PATH.equals(u.getPath()) && sameHost(u)) {
+                runOnUiThread(new Runnable() { public void run() { if (dual) { forceOld = true; dual = false; startRemote(); } } });
+                return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
+            }
             if (r.isForMainFrame() && RA_PATH.equals(u.getPath()) && sameHost(u)) {     // falls shouldOverrideUrlLoading nicht gefragt wurde
                 runOnUiThread(new Runnable() { public void run() { askRemote(false); } });
                 return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
@@ -557,6 +568,7 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             if (!r.isForMainFrame()) return false;              // eingebettete Seiten bleiben eingebettet
             Uri u = r.getUrl();
+            if (sameHost(u) && OLD_PATH.equals(u.getPath())) { if (dual) { forceOld = true; dual = false; startRemote(); } return true; }   // qc.html: beide Wege in einer Seite gehen nicht
             if (sameHost(u) && RA_PATH.equals(u.getPath())) { askRemote(false); return true; }   // Knopf „Fernzugriff über Gira S1 …“ in qc.html
             if (sameHost(u)) return false;
             if (phase == APP) {                                 // fremde Seiten (z. B. open-meteo.com) im Browser öffnen
@@ -602,11 +614,11 @@ public class MainActivity extends Activity {
     WebResourceResponse storeRequest(WebResourceRequest r) {
         HashMap<String, String> hd = new HashMap<String, String>();
         hd.put("Cache-Control", "no-store");
-        String site = null, k = null, v = null, del = null;
+        String site = null, k = null, v = null, del = null, ra = null;
         for (java.util.Map.Entry<String, String> e : r.getRequestHeaders().entrySet()) {
             String n = e.getKey().toLowerCase();
             if (n.equals("referer")) site = e.getValue(); else if (n.equals("x-qc-k")) k = e.getValue();
-            else if (n.equals("x-qc-v")) v = e.getValue(); else if (n.equals("x-qc-d")) del = e.getValue();
+            else if (n.equals("x-qc-v")) v = e.getValue(); else if (n.equals("x-qc-d")) del = e.getValue(); else if (n.equals("x-qc-ra")) ra = e.getValue();
         }
         Uri ref = site == null ? null : Uri.parse(site);
         String page = Uri.parse(startUrl).getPath();
@@ -614,6 +626,11 @@ public class MainActivity extends Activity {
             return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", hd, new ByteArrayInputStream(new byte[0]));
         SharedPreferences st = getSharedPreferences("qcstore", MODE_PRIVATE);
         try {
+            if (ra != null) {       // Fernzugriff für „beide Wege in einer Seite“: nur an die eigene Seite (Prüfung oben), nur im Modus dual
+                org.json.JSONObject o = new org.json.JSONObject();
+                if (dual && raHost() != null) { o.put("id", prefs.getString(K_RA_ID, "").toLowerCase().replaceAll("[^a-z0-9]", "")); o.put("key", prefs.getString(K_RA_KEY, "")); }
+                return new WebResourceResponse("application/json", "utf-8", 200, "OK", hd, new ByteArrayInputStream(o.toString().getBytes("UTF-8")));
+            }
             if (k != null) {
                 String key = Uri.decode(k);
                 if (del != null) st.edit().remove(key).apply(); else if (v != null) st.edit().putString(key, Uri.decode(v)).apply();
