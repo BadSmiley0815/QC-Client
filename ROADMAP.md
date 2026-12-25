@@ -71,6 +71,7 @@ Status, Text, Zustandssymbol, Pegel, Müll, Link, Platzhalter, Zeitschaltuhren).
 - [ ] Erweiterungen über eigene WebApp / KO-Gateway
 - [ ] Eigene HSL3-Bausteine einbinden (z. B. ONVIF-Kameras; Kamerabilder über den HS bereitstellen, damit sie im Browser ohne Anmeldung an der Kamera laufen)
 - [ ] Experte-Schnittstelle (MCP-Server): Projekte ändern und übertragen ohne Mausklicks
+- [ ] URL-Endpoints des HomeServers (Universal-Zeitschaltuhren, Archive mit Summe/Minimum/Maximum) – zurückgestellt (24.12.2026: wenn, dann ganz am Schluss). Offen ist, ob die Uhren des QuadClients dort überhaupt erscheinen; am HomeServer ist dazu nichts abgerufen, außer dass die Adresse ohne Anmeldung ablehnt.
 
 ## 5 · Zum Schluss: als App installierbar (PWA)
 

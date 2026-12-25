@@ -126,6 +126,9 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("qc", MODE_PRIVATE);
         buildUi();
         if (ACTION_SETUP.equals(getIntent().getAction())) askAddress(); else start();
+        // a10: Ab Ziel-API 36 ruft Android onBackPressed nicht mehr von sich aus auf; die Zurück-Geste kommt über diesen Weg.
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, new android.window.OnBackInvokedCallback() { @Override public void onBackInvoked() { onBackPressed(); } });
         try {   // Netzwechsel (WLAN verlassen, WLAN wieder da): Weg neu prüfen
             netCb = new ConnectivityManager.NetworkCallback() {
                 @Override public void onAvailable(Network n) { ui.removeCallbacks(recheckLater); ui.postDelayed(recheckLater, 1200); }
@@ -157,6 +160,24 @@ public class MainActivity extends Activity {
     }
 
     /* ---------------- Oberfläche ---------------- */
+    /* a10: Ab Ziel-API 35 zeichnet Android die App bis unter Statusleiste, Navigationsleiste und Kamera-Aussparung.
+       Die äußerste Ansicht hält diese Ränder (und die Bildschirmtastatur) selbst frei; dahinter liegt die Hintergrundfarbe. */
+    void fit(View v) {
+        v.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public android.view.WindowInsets onApplyWindowInsets(View x, android.view.WindowInsets in) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets i = in.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                    x.setPadding(i.left, i.top, i.right, i.bottom);
+                    return android.view.WindowInsets.CONSUMED;
+                }
+                x.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+                return in.consumeSystemWindowInsets();
+            }
+        });
+        v.requestApplyInsets();
+    }
+
     int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     Button button(String text, View.OnClickListener l) {
@@ -226,7 +247,7 @@ public class MainActivity extends Activity {
     void buildUi() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(BG);
-        root.setFitsSystemWindows(true);
+        fit(root);
 
         web = new WebView(this);
         web.setBackgroundColor(BG);
@@ -261,7 +282,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setSupportMultipleWindows(false);           // target=_blank läuft über shouldOverrideUrlLoading
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android/9");   // 9: QCShell.openPage, qcFrameBlocked · 3: Seite „Fernzugriff“, 4: Diagnose QCShell.wsProbe, 5: gemeinsamer Speicher /qc-app/store, 8: beide Wege in einer Seite (qcNet)
+        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android/10");   // 9: QCShell.openPage, qcFrameBlocked · 3: Seite „Fernzugriff“, 4: Diagnose QCShell.wsProbe, 5: gemeinsamer Speicher /qc-app/store, 8: beide Wege in einer Seite (qcNet)
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web.addJavascriptInterface(new Bridge(), "QCShell");
         web.setWebViewClient(new Client());
@@ -400,7 +421,7 @@ public class MainActivity extends Activity {
         wide(box, wizard ? "Zurück" : "Abbrechen", false, new View.OnClickListener() { public void onClick(View v) { closeRemote(); if (wizard) askAddress(); } });
 
         ScrollView sc = new ScrollView(this);
-        sc.setBackgroundColor(BG); sc.setFillViewport(true); sc.setFitsSystemWindows(true);
+        sc.setBackgroundColor(BG); sc.setFillViewport(true); fit(sc);
         sc.addView(box);
         d.setContentView(sc);
         d.setCancelable(true);

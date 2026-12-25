@@ -4,7 +4,8 @@
 # Laedt nach %LOCALAPPDATA%\QC-Client-Android (nichts systemweit, kein Eintrag im PATH):
 #   jdk\  Eclipse Temurin JDK 17 (ZIP, ca. 190 MB)          Quelle: api.adoptium.net / github.com/adoptium
 #   sdk\  Android-Kommandozeilenwerkzeuge (ZIP, ca. 150 MB)  Quelle: dl.google.com
-#         + platforms;android-34 und build-tools;34.0.0 ueber sdkmanager (zusammen ca. 130 MB)
+#         + platforms;android-36 und build-tools;36.0.0 ueber sdkmanager (zusammen ca. 130 MB)
+#         + bundletool (github.com/google/bundletool, ca. 32 MB) fuer das App-Bundle (AAB) fuer Google Play
 # Der sdkmanager zeigt die Android-SDK-Lizenz und fragt nach Zustimmung.
 # Mit -AcceptLicenses wird die Frage automatisch mit "y" beantwortet.
 #
@@ -60,7 +61,7 @@ if (-not (Test-Path $sdkmanager)) {
 
 $env:JAVA_HOME = $jdk
 $env:PATH = "$jdk\bin;$env:PATH"
-$pkgs = @('platforms;android-34', 'build-tools;34.0.0')
+$pkgs = @('platforms;android-36', 'build-tools;36.0.0')
 Write-Host "Installiere $($pkgs -join ', ') ..."
 if ($AcceptLicenses) {
     # Antworten ueber eine ASCII-Datei: die PowerShell-Pipe kommt bei der .bat nicht sauber an
@@ -71,6 +72,15 @@ if ($AcceptLicenses) {
     & $sdkmanager "--sdk_root=$sdk" $pkgs
 }
 if ($LASTEXITCODE -ne 0) { throw "sdkmanager meldet Fehler $LASTEXITCODE" }
-if (-not (Test-Path (Join-Path $sdk 'build-tools\34.0.0\aapt2.exe'))) { throw 'build-tools fehlen (Lizenz nicht bestaetigt?)' }
+if (-not (Test-Path (Join-Path $sdk 'build-tools\36.0.0\aapt2.exe'))) { throw 'build-tools fehlen (Lizenz nicht bestaetigt?)' }
+
+# ---- bundletool (nur fuer das App-Bundle; ohne es baut build.ps1 weiter die APK) ----
+$btDir = Join-Path $ToolsDir 'bundletool'
+if (-not (Get-ChildItem $btDir -Filter 'bundletool-all-*.jar' -ErrorAction SilentlyContinue)) {
+    New-Item -ItemType Directory -Force $btDir | Out-Null
+    $bv = '1.18.3'
+    Write-Host "Lade bundletool $bv ..."
+    Invoke-WebRequest "https://github.com/google/bundletool/releases/download/$bv/bundletool-all-$bv.jar" -OutFile (Join-Path $btDir "bundletool-all-$bv.jar") -UseBasicParsing
+}
 Write-Host "Fertig. Android SDK: $sdk"
 Write-Host 'Weiter mit: powershell -ExecutionPolicy Bypass -File android\build.ps1'

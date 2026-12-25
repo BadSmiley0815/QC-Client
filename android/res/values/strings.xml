@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">QC-Client</string>
+    <string name="app_name">QC.HTML</string>
     <string name="sc_addr">Adresse ändern</string>
     <color name="bg">#141716</color>
     <style name="App" parent="android:Theme.DeviceDefault.NoActionBar">

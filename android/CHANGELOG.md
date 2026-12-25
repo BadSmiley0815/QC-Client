@@ -3,6 +3,13 @@
 Stand der Hülle (`-a<Nr>` hinter der Version von `qc.html`), neueste oben.
 Änderungen am QC-Client selbst stehen in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+## a10 – Vorbereitung für den Play Store
+- Die App heißt am Gerät jetzt „QC.HTML“ statt „QC-Client“. Paketname und Signatur bleiben, sie lässt sich also über die vorhandene App installieren.
+- Ziel-API-Level 36 (Android 16) statt 34: Das verlangt Google Play seit dem 31.08.2026 für neue Apps. Ab dieser Stufe zeichnet Android die App bis unter Statusleiste, Navigationsleiste und Kamera-Aussparung; die Hülle hält diese Ränder und die Bildschirmtastatur jetzt selbst frei. Die Zurück-Geste kommt über den neuen Weg (`OnBackInvokedCallback`), weil Android `onBackPressed` ab dieser Stufe nicht mehr von sich aus aufruft.
+- `build.ps1` erzeugt neben der APK ein signiertes App-Bundle (`QC-Client-<Version>.aab`) zum Hochladen in die Play Console, sofern `bundletool` vorhanden ist; `setup-tools.ps1` lädt es und richtet `platforms;android-36` und `build-tools;36.0.0` ein. Ohne `bundletool` entsteht wie bisher nur die APK.
+- Geprüft im Emulator mit Android 16: Start, Einrichtung, Ränder oben und unten, Bildschirmtastatur (Eingabefeld bleibt sichtbar), Zurück-Taste, kein Absturz. Das App-Bundle ist mit `bundletool` geprüft und lässt sich zu einer APK umwandeln; in die Play Console hochgeladen wurde es nicht. Auf älteren Android-Versionen (unter 15) nicht nachgeprüft.
+- Am echten Gerät (Pixel 9) vom Nutzer am 25.12.2026 mit „Passt“ bestätigt (läuft wie die bisherige App, Ränder und Zurück-Geste); ein Protokoll oder Bild davon liegt nicht vor.
+
 ## a9 – Seiten, die das Einbetten verbieten, als eigene Seite
 - Verbietet eine eingebettete Webseite das Einbetten (Antwortkopf `X-Frame-Options`, z. B. Home Assistant), zeigte der WebView bisher „Webseite nicht verfügbar – net::ERR_BLOCKED_BY_RESPONSE“. Die App meldet das jetzt an `qc.html` (`qcFrameBlocked`, ab 0.9.83) und öffnet die Seite auf deren Bitte (`QCShell.openPage`) als eigene Seite über der Visu, mit „zurück“. Die Zurück-Taste geht erst in der Seite zurück und schließt sie dann.
 - Die Seite läuft in einem eigenen WebView ohne die Brücke `QCShell`; angenommen werden nur http- und https-Adressen.

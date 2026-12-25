@@ -12,7 +12,7 @@
 # Hinweis: Datei rein ASCII halten (PowerShell 5.1 liest Skripte ohne BOM als ANSI).
 param(
     [string]$ToolsDir = "$env:LOCALAPPDATA\QC-Client-Android",
-    [int]$ShellRev = 9,          # Stand der Huelle, erhoehen bei Aenderungen an android\ (siehe android\CHANGELOG.md)
+    [int]$ShellRev = 10,          # Stand der Huelle, erhoehen bei Aenderungen an android\ (siehe android\CHANGELOG.md)
     [string]$QcHtml = '',        # andere qc.html als die des Repos einbauen (zum Ausprobieren)
     [string]$OutDir = '',        # Ausgabeordner, Vorgabe android\build
     [switch]$Debuggable          # debuggable: WebView laesst sich ueber chrome://inspect ansehen
@@ -56,7 +56,8 @@ Write-Host "QC-Client $verName (Code $verCode) - JDK: $jdk - build-tools: $(Spli
 $out = if ($OutDir) { $OutDir } else { Join-Path $here 'build' }
 # Nur die eigenen Bau-Reste entfernen, nie den ganzen Ordner (bei -OutDir koennte dort Fremdes liegen)
 foreach ($d in 'assets', 'classes', 'dex') { if (Test-Path "$out\$d") { Remove-Item "$out\$d" -Recurse -Force } }
-Remove-Item "$out\QC-Client-*.apk", "$out\base.apk", "$out\aligned.apk", "$out\res.zip" -ErrorAction SilentlyContinue
+if (Test-Path "$out\aabmod") { Remove-Item "$out\aabmod" -Recurse -Force }
+Remove-Item "$out\QC-Client-*.apk", "$out\QC-Client-*.aab", "$out\base.apk", "$out\aligned.apk", "$out\res.zip", "$out\proto.apk", "$out\base.zip" -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$out\assets", "$out\classes", "$out\dex" | Out-Null
 Copy-Item $qc "$out\assets\qc.html"
 
@@ -91,6 +92,31 @@ if (-not (Test-Path $ks)) {
 $apk = Join-Path $out "QC-Client-$verName.apk"
 & "$bt\apksigner.bat" sign --ks $ks --ks-key-alias qc --ks-pass "file:$pwFile" --out $apk "$out\aligned.apk"; Check 'apksigner sign'
 & "$bt\apksigner.bat" verify --min-sdk-version 26 $apk; Check 'apksigner verify'
-Remove-Item "$out\base.apk", "$out\aligned.apk", "$out\res.zip", "$apk.idsig" -ErrorAction SilentlyContinue
-
 Write-Host "Fertig: $apk ($([math]::Round((Get-Item $apk).Length / 1KB)) KB)"
+
+# ---- App-Bundle (AAB) fuer Google Play, nur wenn bundletool da ist (android\setup-tools.ps1 laedt es) ----
+$btool = Get-ChildItem (Join-Path $ToolsDir 'bundletool') -Filter 'bundletool-all-*.jar' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+if ($btool) {
+    $plink = @('link', '--proto-format', '-o', "$out\proto.apk", '-I', $androidJar, '--manifest', "$here\AndroidManifest.xml",
+               '-A', "$out\assets", '--version-code', "$verCode", '--version-name', $verName)
+    & "$bt\aapt2.exe" @plink "$out\res.zip"; Check 'aapt2 link (proto)'
+    # Modul "base": AndroidManifest.xml nach manifest/, classes.dex nach dex/, der Rest bleibt wie er ist
+    $src = [IO.Compression.ZipFile]::OpenRead("$out\proto.apk")
+    $dst = [IO.Compression.ZipFile]::Open("$out\base.zip", 'Create')
+    try {
+        foreach ($e in $src.Entries) {
+            if ($e.FullName.EndsWith('/')) { continue }
+            $name = if ($e.FullName -eq 'AndroidManifest.xml') { 'manifest/AndroidManifest.xml' } else { $e.FullName }
+            $n = $dst.CreateEntry($name)
+            $i = $e.Open(); $o = $n.Open()
+            try { $i.CopyTo($o) } finally { $o.Dispose(); $i.Dispose() }
+        }
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($dst, "$out\dex\classes.dex", 'dex/classes.dex') | Out-Null
+    } finally { $dst.Dispose(); $src.Dispose() }
+    $aab = Join-Path $out "QC-Client-$verName.aab"
+    & "$jdk\bin\java.exe" -jar $btool.FullName build-bundle "--modules=$out\base.zip" "--output=$aab"; Check 'bundletool build-bundle'
+    & "$jdk\bin\jarsigner.exe" -keystore $ks -storetype PKCS12 -storepass:file $pwFile -sigalg SHA256withRSA -digestalg SHA-256 $aab qc | Out-Null; Check 'jarsigner'
+    & "$jdk\bin\java.exe" -jar $btool.FullName validate "--bundle=$aab" | Out-Null; Check 'bundletool validate'
+    Write-Host "Fertig: $aab ($([math]::Round((Get-Item $aab).Length / 1KB)) KB) - zum Hochladen in die Play Console"
+} else { Write-Host 'Kein bundletool gefunden: App-Bundle (AAB) uebersprungen.' }
+Remove-Item "$out\base.apk", "$out\aligned.apk", "$out\res.zip", "$out\proto.apk", "$out\base.zip", "$apk.idsig" -ErrorAction SilentlyContinue
