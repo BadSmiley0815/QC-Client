@@ -331,6 +331,20 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   const uph = await pg.evaluate(() => { const u = document.querySelector("#cl-left .cl-uhr.p3"); return { ph: document.getElementById("classic").classList.contains("cl-phone"), w: u.offsetWidth, l: u.offsetLeft, t: u.offsetTop, h: u.offsetHeight }; });
   ok("am Handy: Uhr nur ein schmaler Streifen am rechten Rand der zweiten Zeile (v0.9.74)", uph.ph && uph.w === 44 && uph.l + uph.w === 453 && uph.t === 41 && uph.h >= 36, JSON.stringify(uph));
   if (process.env.QC_SHOT) await pg.screenshot({ path: process.env.QC_SHOT + "/uhr-handy.png" });
+  // v0.9.85: quer „1 Fenster, volle Breite“ – eine Funktion je Zeile, die Uhr als eigene Spalte ganz rechts
+  await pg.setViewportSize({ width: 860, height: 410 }); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { const b = document.querySelector('#cl-sys [data-sysa="land"]'); b.click(); b.click(); }); await pg.waitForTimeout(300);
+  const uw = await pg.evaluate(() => { const row = [...document.querySelectorAll("#cl-scr .cl-row[data-ref]")].find(e => e.textContent.includes("Taster Flanke 0")), u = row.querySelector("button.cl-uhr.p3"), ps = [...row.querySelectorAll(".cl-p")].map(e => e.offsetLeft), nm = row.querySelector(".cl-name");
+    return { lw: document.getElementById("classic").classList.contains("cl-lw"), rw: row.offsetWidth, r1: row.classList.contains("r1"), ul: u && u.offsetLeft, uwd: u && u.offsetWidth, uh: u && u.offsetHeight, mini: row.querySelectorAll(".cl-umini").length, pmin: Math.min(...ps), pmax: Math.max(...ps), nr: nm.offsetLeft + nm.offsetWidth,
+      lefts: new Set([...document.querySelectorAll("#cl-scr .cl-row[data-ref]")].map(e => e.offsetLeft + "/" + e.parentElement.id)).size, lbl: document.querySelector('#cl-sys [data-sysa="land"]').textContent, st: localStorage.getItem("hsc.clland") }; });
+  ok("quer „1 Fenster, volle Breite“: eine Funktion je Zeile über 906, Felder in der rechten Hälfte, Name davor", uw.lw && uw.rw === 906 && uw.r1 && uw.lefts === 1 && uw.pmin >= 466 && uw.pmax <= 686 && uw.nr <= 466 && /volle Breite/.test(uw.lbl) && /3/.test(uw.st || ""), JSON.stringify(uw));
+  ok("volle Breite: die Uhr ist eine eigene Spalte ganz rechts (110 breit, zeilenhoch) statt der Mini-Uhr", uw.ul === 796 && uw.uwd === 110 && uw.uh >= 50 && uw.mini === 0, JSON.stringify(uw));
+  await pg.evaluate(() => { if (tdlg.open) tdlg.close(); }); await pg.evaluate(() => [...document.querySelectorAll("#cl-scr .cl-row[data-ref]")].find(e => e.textContent.includes("Taster Flanke 0")).querySelector("button.cl-uhr").click()); await pg.waitForTimeout(400);
+  ok("volle Breite: Tipp auf die Uhr-Spalte öffnet die Zeitschaltuhr", await pg.evaluate(() => tdlg.open && ttitle.textContent.includes("Taster Flanke 0")));
+  if (process.env.QC_SHOT) { await pg.evaluate(() => tdlg.close()); await pg.screenshot({ path: process.env.QC_SHOT + "/handy-quer-voll.png" }); }
+  await pg.evaluate(() => { if (tdlg.open) tdlg.close(); document.querySelector('#cl-sys [data-sysa="land"]').click(); }); await pg.waitForTimeout(200);
+  ok("weiter getippt: wieder „2 Fenster“", await pg.evaluate(() => /2 Fenster/.test(document.querySelector('#cl-sys [data-sysa="land"]').textContent) && !document.getElementById("classic").classList.contains("cl-l1")));
+  await pg.setViewportSize({ width: 400, height: 420 }); await pg.waitForTimeout(250); await pg.evaluate(() => clRender()); await pg.waitForTimeout(100);
   // v0.9.76: Am Handy rollt die Liste frei (alle Zeilen im Rollbereich), statt zeilenweise zu blättern
   const scr = await pg.evaluate(async () => { const sc = document.getElementById("cl-scr"), L = document.getElementById("cl-left"), B = c => L.querySelector('.cl-bar [data-cl="' + c + '"]');
     const res = { has: !!sc, oy: sc && getComputedStyle(sc).overflowY, rows: sc ? sc.querySelectorAll(".cl-row[data-ref]").length : 0, long: sc && sc.scrollHeight > sc.clientHeight + 40, up0: B("up").disabled, dn0: B("dn").disabled };
@@ -544,6 +558,18 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     if (process.env.QC_SHOT) await p3.screenshot({ path: process.env.QC_SHOT + "3.png" });
     await p3.click('#cl-nav button[data-nav="m:0"]'); await p3.waitForTimeout(300);
     ok("zurück im Menü: Plugin beendet", await p3.evaluate(() => !CL.hosts[1].plug));
+    // v0.9.85: Handy quer – das Plugin läuft rechts neben dem Menü, ohne die Seite zu wechseln
+    await p3.setViewportSize({ width: 860, height: 410 }); await p3.waitForTimeout(900);
+    const lq = () => p3.evaluate(() => { const l = document.getElementById("cl-left").getBoundingClientRect(), b = document.getElementById("cl-q1b").getBoundingClientRect(), nav = document.getElementById("cl-nav").getBoundingClientRect();
+      return { land: document.getElementById("classic").classList.contains("cl-land"), page: CL.page, id: CL.hosts[1].plug && CL.hosts[1].plug.id, h2: !!CL.hosts[2].plug, cls: CL.hosts[1].classic, menu: document.querySelectorAll("#cl-left .cl-mt").length, lr: Math.round(l.right), bl: Math.round(b.left), br: Math.round(b.right), bb: Math.round(b.bottom), nt: Math.round(nav.top),
+        sel: document.querySelector("#cl-q1c .cl-psel").textContent, title: document.getElementById("cl-title").textContent }; });
+    let lr = await lq();
+    ok("Handy quer: links das Menü, rechts läuft ein Plugin in beweglicher Darstellung, Titel bleibt beim Menü", lr.land && lr.page === "left" && lr.menu > 0 && !!lr.id && !lr.h2 && lr.cls === false && lr.bl >= lr.lr - 2 && lr.br <= 861 && lr.bb <= lr.nt + 3 && lr.sel.length > 0 && lr.title !== lr.sel, JSON.stringify(lr));
+    if (process.env.QC_SHOT) await p3.screenshot({ path: process.env.QC_SHOT + "/handy-quer.png" });
+    const id0 = lr.id; await p3.click(`#cl-q1c [data-pnav="${id0 === "901" ? -1 : 1}"]`); await p3.waitForTimeout(800); lr = await lq();
+    ok("quer: Pfeil blättert das Plugin, das Menü links bleibt stehen", lr.id && lr.id !== id0 && lr.menu > 0 && lr.page === "left", JSON.stringify(lr));
+    const id1 = lr.id; await sw(id1 === "900" ? -150 : 150, 10); await p3.waitForTimeout(700); lr = await lq();
+    ok("quer: waagerecht wischen blättert das Plugin auch von der Menü-Seite aus", lr.id && lr.id !== id1, JSON.stringify(lr));
     await p3.setViewportSize({ width: 1200, height: 900 }); await p3.waitForTimeout(900);
     ok("wieder breit: beide Quadranten laufen in der klassischen Darstellung", await p3.evaluate(() => !!CL.hosts[1].plug && !!CL.hosts[2].plug && CL.hosts[1].classic && CL.hosts[2].classic && document.getElementById("cl-q2b").getClientRects().length > 0));
     await p3.close();
@@ -794,6 +820,43 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     ok("Funktionszeile zweizeilig (80 hoch), Name mindestens 17 px groß", r.r2 && r.h === 80 && r.fs >= 17, JSON.stringify(r));
     ok("Felder der Vorlage stehen in der zweiten Zeile und bleiben im Bild, kein waagrechter Überlauf", r.below && r.over <= 0, JSON.stringify(r));
     ok("alle Funktionszeilen der Seite liegen im Rollbereich (v0.9.76, vorher halb so viele je Seite)", r.rows >= 1 && r.cap >= 5 && await ph.evaluate(() => !!document.querySelector("#cl-scr .cl-row[data-ref]")), JSON.stringify(r));
+    // v0.9.85: Handy quer – links Funktionen, rechts Plugins
+    await ph.setViewportSize({ width: 860, height: 410 }); await ph.waitForTimeout(600);
+    const q = await ph.evaluate(() => { const C = document.getElementById("classic"), l = document.getElementById("cl-left").getBoundingClientRect(), qd = document.querySelector("#classic .cl-quad"), qr = qd.getBoundingClientRect(), nv = document.getElementById("cl-nav").getBoundingClientRect();
+      return { land: C.classList.contains("cl-land"), ph: C.classList.contains("cl-phone"), pg: C.classList.contains("pg-plug"), lw: Math.round(l.width), ll: Math.round(l.left), ql: Math.round(qr.left), qrr: Math.round(qr.right), vis: getComputedStyle(qd).visibility, lshow: l.height > 100,
+        rows: document.querySelectorAll("#cl-scr .cl-row[data-ref]").length, sel: (document.querySelector("#cl-q1c .cl-psel") || {}).textContent || "", body: document.getElementById("cl-q1b").children.length, pgbtn: getComputedStyle(document.querySelector("#cl-nav button[data-pg]")).display,
+        nb: Math.round(nv.bottom), over: document.documentElement.scrollWidth - window.innerWidth, s: CL.s, n: CL.rows }; });
+    ok("Handy quer (860 × 410): zwei Spalten – links die Funktionen, rechts daneben die Plugin-Spalte, beide sichtbar", q.ph && q.land && !q.pg && q.lshow && q.rows >= 1 && q.vis === "visible" && q.ql >= q.ll + q.lw - 2 && q.body > 0, JSON.stringify(q));
+    ok("quer: Bühne füllt die Breite, die Leiste unten bleibt im Bild, „Plugins“ in der Leiste entfällt", q.qrr <= 861 && q.qrr >= 840 && q.nb <= 411 && q.over <= 0 && q.pgbtn === "none" && q.n >= 5, JSON.stringify(q));
+    // System → „Quer am Handy: 1 Fenster“: die Liste über die volle Breite, Plugins wieder als eigene Seite
+    const land = () => ph.evaluate(() => document.querySelector('#cl-sys [data-sysa="land"]').click());
+    await land(); await ph.waitForTimeout(500);
+    const o = await ph.evaluate(() => { const C = document.getElementById("classic"), l = document.getElementById("cl-left").getBoundingClientRect(), rs = [...document.querySelectorAll("#cl-scr .cl-row[data-ref]")].map(e => e.getBoundingClientRect());
+      return { l1: C.classList.contains("cl-l1"), land: C.classList.contains("cl-land"), lw: Math.round(l.width), n: rs.length, cols: new Set(rs.map(r => Math.round(r.left))).size, sameTop: rs.some(a => rs.some(b => b.left > a.left + 100 && Math.abs(a.top - b.top) < 2)), max: Math.round(Math.max(...rs.map(r => r.right))),
+        vis: getComputedStyle(document.querySelector("#classic .cl-quad")).visibility, pgbtn: getComputedStyle(document.querySelector("#cl-nav button[data-pg]")).display, lbl: document.querySelector('#cl-sys [data-sysa="land"]').textContent, st: localStorage.getItem("hsc.clland"), over: document.documentElement.scrollWidth - window.innerWidth }; });
+    ok("quer „1 Fenster“: Liste über die volle Breite, Funktionszeilen in zwei Spalten nebeneinander, Plugin-Spalte weg, „Plugins“ wieder in der Leiste", o.l1 && o.land && o.lw >= 855 && o.n === q.rows && o.cols === 2 && o.sameTop && o.max <= 861 && o.vis === "hidden" && o.pgbtn !== "none" && o.over <= 0, JSON.stringify(o));
+    ok("Einstellung steht im System-Menü und wird gemerkt", /1 Fenster/.test(o.lbl) && /1/.test(o.st || ""), JSON.stringify(o));
+    if (process.env.QC_SHOT) await ph.screenshot({ path: process.env.QC_SHOT + "/handy-quer-1.png" });
+    await ph.click('#cl-nav button[data-nav="m:0"]'); await ph.waitForTimeout(400);
+    const o2 = await ph.evaluate(() => { const t = [...document.querySelectorAll("#cl-left .cl-mt")].map(e => e.getBoundingClientRect()); return { n: t.length, cols: new Set(t.map(r => Math.round(r.left))).size, max: Math.round(Math.max(...t.map(r => r.right))) }; });
+    ok("quer „1 Fenster“: Menü-Kacheln in vier Spalten, nichts steht über", o2.cols === 4 && o2.max <= 861, JSON.stringify(o2));
+    if (process.env.QC_SHOT) await ph.screenshot({ path: process.env.QC_SHOT + "/handy-quer-1-menue.png" });
+    await ph.click("#cl-nav button[data-pg]"); await ph.waitForTimeout(500);
+    const o3 = await ph.evaluate(() => { const qd = document.querySelector("#classic .cl-quad"), r = qd.getBoundingClientRect(); return { pg: document.getElementById("classic").classList.contains("pg-plug"), vis: getComputedStyle(qd).visibility, l: Math.round(r.left), w: Math.round(r.width), left: document.getElementById("cl-left").getClientRects().length }; });
+    ok("quer „1 Fenster“: „Plugins“ öffnet die Plugin-Seite über die volle Breite", o3.pg && o3.vis === "visible" && o3.l <= 1 && o3.w >= 855 && o3.left === 0, JSON.stringify(o3));
+    await ph.click('#cl-nav button[data-nav="m:0"]'); await ph.waitForTimeout(300); await land(); await ph.waitForTimeout(400);
+    const o4 = await ph.evaluate(() => { const t = [...document.querySelectorAll("#cl-left .cl-mt")].map(e => e.getBoundingClientRect()); return { lw: document.getElementById("classic").classList.contains("cl-lw"), cols: new Set(t.map(r => Math.round(r.left))).size, pgbtn: getComputedStyle(document.querySelector("#cl-nav button[data-pg]")).display }; });
+    ok("dritte Stufe „1 Fenster, volle Breite“: Menü weiter in vier Spalten, „Plugins“ in der Leiste", o4.lw && o4.cols === 4 && o4.pgbtn !== "none", JSON.stringify(o4));
+    await ph.click('#cl-left .cl-mt:has-text("Wohnen")'); await ph.waitForTimeout(400);
+    const o5 = await ph.evaluate(() => { const rs = [...document.querySelectorAll("#cl-scr .cl-row[data-ref]")].map(e => e.getBoundingClientRect()); return { n: rs.length, cols: new Set(rs.map(r => Math.round(r.left))).size, w: Math.round(rs[0].width), tops: new Set(rs.map(r => Math.round(r.top))).size, over: document.documentElement.scrollWidth - window.innerWidth }; });
+    ok("volle Breite: jede Funktion eine eigene Zeile über die ganze Breite, kein Überlauf", o5.n === q.rows && o5.cols === 1 && o5.tops === o5.n && o5.w >= 855 && o5.over <= 0, JSON.stringify(o5));
+    if (process.env.QC_SHOT) await ph.screenshot({ path: process.env.QC_SHOT + "/handy-quer-voll-raum.png" });
+    await ph.click('#cl-nav button[data-nav="m:0"]'); await ph.waitForTimeout(300); await land(); await ph.waitForTimeout(400);
+    ok("zurück auf „2 Fenster“: wieder zwei Spalten mit Plugins rechts", await ph.evaluate(() => { const C = document.getElementById("classic"); return C.classList.contains("cl-land") && !C.classList.contains("cl-l1") && getComputedStyle(document.querySelector("#classic .cl-quad")).visibility === "visible" && Math.round(document.getElementById("cl-left").getBoundingClientRect().width) < 440; }));
+    await ph.click('#cl-left .cl-mt:has-text("Wohnen")'); await ph.waitForTimeout(400);
+    await ph.setViewportSize({ width: 400, height: 860 }); await ph.waitForTimeout(500);
+    const q3 = await ph.evaluate(() => { const C = document.getElementById("classic"); return { land: C.classList.contains("cl-land"), ph: C.classList.contains("cl-phone"), vis: getComputedStyle(document.querySelector("#classic .cl-quad")).visibility, pgbtn: getComputedStyle(document.querySelector("#cl-nav button[data-pg]")).display, s: CL.s }; });
+    ok("wieder hochkant: eine Spalte wie bisher, Plugins als eigene Seite über die Leiste", q3.ph && !q3.land && q3.vis === "hidden" && q3.pgbtn !== "none" && Math.abs(q3.s - 400 / 453) < 0.01, JSON.stringify(q3));
     await ph.setViewportSize({ width: 1366, height: 768 }); await ph.waitForTimeout(500);
     ok("breit unverändert: Zeile 40 hoch, einzeilig", await ph.evaluate(() => { const row = document.querySelector("#cl-left .cl-row[data-ref]"); return !!row && !row.classList.contains("r2") && row.offsetHeight === 40; }));
     ok("keine Seitenfehler", errs.length === 0, JSON.stringify(errs)); await ph.close(); }
@@ -1121,6 +1184,32 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     raUp = false; await pw.evaluate(() => { lanUp = async () => false; qcNet(); }); await pw.waitForTimeout(900);
     ok("Abrufe über den Fernzugriff scheitern (keine Freigabe): Rückfall – die Hülle soll die Seite über den Fernzugriff laden", alt.length === 1, String(alt.length));
     await pw.close(); }
+  console.log("Fernzugriff im Browser eintragen, auch für die lokal geöffnete Datei (v0.9.84)");
+  { const pr = await start(b, "Demo"), KEY = "Ge+heim/84=", ENC = encodeURIComponent(KEY), RAO = "https://hs-test-u-gi0123456.httpaccess.net", alt = []; let raUp = true;
+    pr.on("request", q => { if (q.url().includes("/qc-app/")) alt.push(q.url()); });
+    await pr.route(RAO + "/**", r => raUp ? r.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, body: "" }) : r.abort());
+    await pr.evaluate(() => { window.__seen = []; const W = window.WebSocket; window.WebSocket = class extends W { constructor(u) { super(u); window.__seen.push(u); } }; });
+    const use = async keep => { await openSys(pr); await pr.click("#rabtn"); await pr.fill("#raid", "GI-0123456"); await pr.fill("#rakey", KEY); if (keep) await pr.check("#rakeep"); else await pr.uncheck("#rakeep"); await pr.click("#rause"); };
+    await use(false);
+    const s1 = await pr.evaluate(k => ({ ra2: RA2 && RA2.base, ses: (sessionStorage.getItem("hsc.ra") || "").includes(k), loc: JSON.stringify(localStorage).includes(k), open: document.getElementById("radlg").open, fld: document.getElementById("rakey").value,
+      note: !document.getElementById("lra").classList.contains("hidden"), c: document.getElementById("connic").dataset.c }), KEY);
+    ok("„Hier verwenden“ ohne Merken: zweiter Weg eingetragen, Schlüssel nur im Tab, Felder geleert, Verbindung bleibt direkt", s1.ra2 === "hs-test-u-gi0123456.httpaccess.net" && s1.ses && !s1.loc && !s1.open && !s1.fld && s1.note && s1.c === "lokal", JSON.stringify(s1));
+    await pr.evaluate(() => { lanUp = async () => false; qcNet(); }); await pr.waitForTimeout(400);
+    const s2 = await pr.evaluate(() => ({ u: window.__seen.slice(-1)[0] || "", c: document.getElementById("connic").dataset.c, log: document.getElementById("log").textContent, app: !document.getElementById("app").classList.contains("hidden") }));
+    ok("HomeServer antwortet nicht direkt: WebSocket über den Fernzugriff, Zeichen „s1“, Visu bleibt", s2.u.startsWith("wss://hs-test-u-gi0123456.httpaccess.net/quad/ws?authorization=") && s2.u.endsWith("&sdaAKey=" + ENC) && s2.c === "s1" && s2.app, s2.u.replace(/=[^&]+/g, "=…") + " " + s2.c);
+    ok("Schlüssel steht nicht im Protokoll", !s2.log.includes("Ge+heim") && !s2.log.includes(ENC));
+    ok("Fernzugriffs-Adresse aus dem eingetragenen HomeServer samt Port (nicht aus der Adresse der Seite)", await pr.evaluate(() => { const r = raMake("192.0.2.10:8443", { id: "gi0123456", key: "k" }); return r.base + "|" + r.host; }) === "192-0-2-10-u8443-gi0123456.httpaccess.net|192.0.2.10:8443");
+    await use(true);
+    const s3 = await pr.evaluate(k => ({ loc: (localStorage.getItem("hsc.ra") || "").includes(k), stat: "" }), KEY);
+    await openSys(pr); await pr.click("#rabtn"); const st = await pr.textContent("#rastat"), delVis = await pr.isVisible("#radel");
+    ok("mit Merken: im Speicher des Browsers; der Dialog sagt das und bietet „Entfernen“", s3.loc && st.includes("gemerkt") && delVis, st);
+    await pr.click("#radel"); await pr.waitForTimeout(400);
+    const s4 = await pr.evaluate(k => ({ any: JSON.stringify(localStorage).includes(k) || (sessionStorage.getItem("hsc.ra") || "").includes(k), ra2: RA2, ra: RA, u: window.__seen.slice(-1)[0] || "", c: document.getElementById("connic").dataset.c, note: document.getElementById("lra").classList.contains("hidden") }), KEY);
+    ok("„Entfernen“: Schlüssel aus beiden Speichern weg, Verbindung wieder direkt", !s4.any && s4.ra2 === null && s4.ra === null && s4.u.startsWith("wss://hs.test/quad/ws?") && !s4.u.includes("sdaAKey") && s4.c === "lokal" && s4.note, JSON.stringify({ any: s4.any, c: s4.c }));
+    await use(false); raUp = false; await pr.evaluate(() => { lanUp = async () => false; qcNet(); }); await pr.waitForTimeout(900);
+    const s5 = await pr.evaluate(() => ({ login: !document.getElementById("login").classList.contains("hidden"), msg: document.getElementById("lmsg").textContent, btn: !document.getElementById("lraopen").classList.contains("hidden") }));
+    ok("Fernzugriff lässt Abrufe von dieser Seite nicht zu: verständliche Meldung und Knopf zum Laden vom HomeServer, kein Aufruf an eine Hülle", s5.login && s5.msg.includes("Abrufe von dieser Seite") && s5.btn && alt.length === 0 && !s5.msg.includes("Ge+heim"), JSON.stringify(s5) + " " + alt.length);
+    await pr.close(); }
   console.log("Nach dem Neuladen weiter auf derselben Seite statt auf der Startseite (v0.9.71)");
   { const pw = await start(b, "Demo");
     await pw.evaluate(() => { store.set("start", "m"); go("m:0"); const r = P_.floors[0].rooms[0].id; go("r:" + r); CL.top[cur] = 2; renderView(); });
