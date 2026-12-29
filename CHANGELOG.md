@@ -3,6 +3,11 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.86 – Anmeldung: Port des HomeServers wird übernommen
+- **Korrigiert:** Läuft der HomeServer nicht auf Port 443 (z. B. `https://<HS>:8443/…`), stand im Feld „HomeServer“ der Anmeldung nur der Name ohne Port; die Anmeldung ging dann an Port 443 und schlug fehl. Jetzt wird die Adresse der Seite samt Port vorbelegt, auch für den Zertifikats-Link. Eine gemerkte oder selbst eingetragene Adresse bleibt unverändert.
+- **Korrigiert:** Kamera-Adressen auf dem HomeServer gelten auch dann als „eigener HomeServer“, wenn er mit Port eingetragen ist.
+- **Geprüft:** am nachgebauten HomeServer im Browser (2 neue Prüfungen, Seite auf Port 8443). Der Fehler fiel im Android-Emulator gegen einen nachgebauten HomeServer auf Port 8443 auf. An einem echten HomeServer mit anderem Port nicht ausprobiert.
+
 ## 0.9.85 – Klassisch am Handy quer: links Funktionen, rechts Plugins
 - **Neu, System → „Quer am Handy“ mit drei Stufen** (Tippen schaltet weiter, wird gemerkt): **2 Fenster** – links Funktionen, rechts Plugins. **1 Fenster, 2 Spalten** – Menü-Kacheln in vier Spalten, Funktionszeilen und Raumlisten in zwei Spalten nebeneinander (gelesen wie Text: 1 2 / 3 4), Plugins als eigene Seite über „Plugins“. **1 Fenster, volle Breite** – eine Funktion je Zeile über die ganze Breite: Name links, die Felder der Vorlage in festen Spalten in der rechten Hälfte, ganz rechts die Zeitschaltuhr als eigene Spalte (grün = aktiv, rot = aus, Tipp öffnet die Uhr). In dieser Stufe sind die Zeilen immer einzeilig; ein Tipp auf den Namen öffnet „Alle Einstellungen“.
 - **Neu:** Liegt das Handy quer, zeigt die Ansicht „Klassisch“ zwei Spalten über die ganze Breite: links Menü und Funktionen (rollbar wie hochkant), rechts ein Plugin mit den Pfeilen zum Blättern; wischen geht dort auch. Bisher stand der Hochkant-Aufbau schmal in der Mitte, mit schwarzen Rändern links und rechts.

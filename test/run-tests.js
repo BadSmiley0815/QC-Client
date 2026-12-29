@@ -1015,7 +1015,18 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   console.log("Neue Gestaltung: Anmeldung, System-Blatt, Farben (v0.9.66)");
   { const pn = await b.newPage({ viewport: { width: 420, height: 900 }, colorScheme: "dark" });
     await pn.route("https://hs.test/**", r => r.request().url().split("?")[0].endsWith("/qc.html") ? r.fulfill({ status: 200, contentType: "text/html", body: T("../qc.html") }) : r.abort());
-    await pn.goto("https://hs.test/qc.html"); await pn.fill("#lhost", ""); await pn.fill("#lpass", "geheim");
+    await pn.goto("https://hs.test/qc.html");
+    ok("v0.9.86 Anmeldung: Adresse aus der Seite vorbelegt, ohne Port bei 443", await pn.inputValue("#lhost") === "hs.test" && await pn.getAttribute("#lcert", "href") === "https://hs.test/");
+    { const pp = await b.newPage({ viewport: { width: 420, height: 900 } });           // HomeServer auf einem anderen Port als 443
+      await pp.route("https://hs.test:8443/**", r => r.request().url().split("?")[0].endsWith("/qc.html") ? r.fulfill({ status: 200, contentType: "text/html", body: T("../qc.html") }) : r.abort());
+      await pp.addInitScript(() => { window.WebSocket = class { constructor(u) { window.WSURL = u; this.readyState = 0; } send() {} close() {} }; });
+      await pp.goto("https://hs.test:8443/qc.html");
+      const v = await pp.inputValue("#lhost"), c = await pp.getAttribute("#lcert", "href");
+      await pp.fill("#luser", "Demo"); await pp.fill("#lpass", "x"); await pp.click("button[type=submit]"); await pp.waitForTimeout(200);
+      const w = await pp.evaluate(() => [String(window.WSURL), cfg.host].join("|"));
+      ok("v0.9.86 Anmeldung: HomeServer auf anderem Port – Adresse samt Port vorbelegt, WebSocket geht an diesen Port", v === "hs.test:8443" && c === "https://hs.test:8443/" && w.startsWith("wss://hs.test:8443/") && w.endsWith("|hs.test:8443"), [v, c, w].join(" · "));
+      await pp.close(); }
+    await pn.fill("#lhost", ""); await pn.fill("#lpass", "geheim");
     ok("Anmeldung: Version unten, Feld-leeren nur bei Inhalt", (await pn.textContent("#lver")).startsWith("v0.9.") && !(await pn.isVisible('[data-clr="lhost"]')) && await pn.isVisible('[data-clr="lpass"]'));
     await pn.click("#leye"); const t1 = await pn.getAttribute("#lpass", "type"), a1 = await pn.getAttribute("#leye", "aria-pressed"); await pn.click("#leye");
     ok("Passwort zeigen und wieder verbergen", t1 === "text" && a1 === "true" && (await pn.getAttribute("#lpass", "type")) === "password");

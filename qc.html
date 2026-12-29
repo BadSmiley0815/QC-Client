@@ -663,7 +663,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.85";
+const VERSION = "0.9.86";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* v0.9.70 – Android-App (Hülle ab 5): „direkt im Netz“ und „über den Gira S1“ sind zwei Adressen, der Browser trennt deren
@@ -2949,7 +2949,7 @@ function efDemoOff() { HOSTS.forEach(h => { if (h.plug && efCls(h.plug.cls) && h
    Bilder vom HS selbst (Endpunkt): in der Einzelansicht fast live – nächstes Bild, sobald das vorige da ist (höchstens CAM_FPS/s). */
 const CAM_FPS = 5;
 const camSrc = (u, bust) => u ? raMap(u + (bust ? (u.includes("?") ? "&" : "?") + "_t=" + Date.now() : "")) : "";   // v0.9.69: im Fernzugriff umgeschrieben
-const camLocal = u => { try { const x = new URL(u, location.href); return (x.hostname === cfg.host || (!!RA && x.host === RA.base)) && x.protocol === "https:"; } catch (e) { return false; } };
+const camLocal = u => { try { const x = new URL(u, location.href); return (x.hostname === cfg.host || x.host === cfg.host || (!!RA && x.host === RA.base)) && x.protocol === "https:"; } catch (e) { return false; } };
 /* Kamera-Proxy (Logikbaustein 14783): Kamera mit Anmeldung über https://<HS>/kamera/<name>.jpg|.mjpg?k=<Schlüssel>.
    Zuordnung über den Namen: Plugin „Einfahrt“ = Baustein „einfahrt“ (klein, ä→ae, nur Buchstaben/Ziffern). */
 const camNorm = s => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "");
@@ -4401,14 +4401,14 @@ document.addEventListener("visibilitychange", () => {   // nach Standby sofort n
 
 /* ---------------- Start ---------------- */
 (function init() {
-  const def = location.protocol === "https:" && location.hostname ? location.hostname : "";
+  const def = location.protocol === "https:" && location.hostname ? location.host : "";   // v0.9.86: samt Port, wenn der HS nicht auf 443 läuft
   $("lver").textContent = "v" + VERSION; $("lhost").value = cfg.host || def; $("luser").value = cfg.user || "";
   if (RA_LOC) {                                                // v0.9.69 Fernzugriff: Die Adresse des HS steht in der Adresse der Seite
     $("lhost").value = RA.host; $("lhost").readOnly = true; $("lra").classList.remove("hidden"); $("lcert").parentElement.classList.add("hidden");
     const cb = document.querySelector('[data-clr="lhost"]'); if (cb) cb.style.display = "none";
     if (!RA.key) { $("lmsg").className = "msg err"; $("lmsg").textContent = "Fernzugriff: In der Adresse fehlt der Authentifizierungsschlüssel (sdaAKey)."; return; }
   }
-  $("lcert").href = "https://" + ($("lhost").value || location.hostname || "homeserver") + "/";
+  $("lcert").href = "https://" + ($("lhost").value || location.host || "homeserver") + "/";
   if (SHELL >= 5 && !cfg.user) $("lremember").checked = true;   // in der App ist „merken“ vorgewählt: der Speicher gehört nur der App
   if (cfg.pass) { $("lpass").value = cfg.pass; $("lremember").checked = true; splash(true); $("lform").requestSubmit(); }
 })();
