@@ -75,6 +75,13 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
 
 (async () => {
   const b = await chromium.launch();
+  // v0.9.87: Alle Testseiten laufen mit deutscher Gerätesprache (die Voreinstellung der Sprache folgt sonst dem Test-Browser).
+  // QC_I18N=<Datei>: zusätzlich alle Texte sammeln, die der Übersetzer sieht („+“ steht in der Tabelle, „-“ nicht).
+  { const np = b.newPage.bind(b), seen = new Set();
+    b.newPage = async (o = {}) => { const p = await np({ locale: "de-DE", ...o });
+      if (process.env.QC_I18N) { await p.addInitScript(() => { window.QC_I18N_PROBE = 1; }); p.on("console", m => { const t = m.text(); if (t.startsWith("I18N|")) seen.add(t.slice(5)); }); }
+      return p; };
+    if (process.env.QC_I18N) process.on("exit", () => fs.writeFileSync(process.env.QC_I18N, [...seen].sort().join("\n"))); }
   // Startwerte: PIN 1234, Sollwert 20, Müll fällig
   const demo = await b.newPage(); await demo.close();
   let pg = await start(b, "Demo");
@@ -1107,7 +1114,7 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     await pl.click('#radlg button[value="x"]');
     ok("nach dem Schließen sind die Felder leer, nichts gespeichert", await pl.evaluate(k => !document.getElementById("rakey").value && !document.getElementById("raurl").value && !JSON.stringify(localStorage).includes(k), KEY)); await pl.close(); }
   console.log("Fernzugriff sichtbar: Knopf auf der Willkommen-Seite, in der App die Seite der Hülle (v0.9.70)");
-  { const html = T("../qc.html"), mk = async (ua) => { const cx = await b.newContext(ua ? { userAgent: ua } : {}), p = await cx.newPage(); p.NAV = [];
+  { const html = T("../qc.html"), mk = async (ua) => { const cx = await b.newContext(ua ? { userAgent: ua, locale: "de-DE" } : { locale: "de-DE" }), p = await cx.newPage(); p.NAV = [];
       await p.route("https://hs.test/**", r => { const u = new URL(r.request().url()); if (u.pathname.endsWith("/qc.html")) return r.fulfill({ status: 200, contentType: "text/html", body: html });
         if (u.pathname === "/qc-app/fernzugriff") { p.NAV.push(u.pathname); return r.fulfill({ status: 204, body: "" }); } return r.abort(); });
       await p.goto("https://hs.test/opt/hs-client/qc.html"); return p; };
@@ -1148,7 +1155,7 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     ok("Dienst antwortet 401: Meldung nennt den abgelehnten Schlüssel und das Geräteportal; Versuch ohne Kodierung steht in der Diagnose", m4.includes("nimmt den Authentifizierungsschlüssel nicht an") && m4.includes("Aktivierungscode") && d4.includes("Abruf mit Schlüssel: HTTP 401") && d4.includes("ohne Kodierung der Sonderzeichen: HTTP 401") && !d4.includes(KEY), m4 + d4.slice(0, 400)); await p4.close(); }
   console.log("Android-App: Anmeldung und Einstellungen gelten für beide Wege – gemeinsamer Speicher der Hülle (v0.9.70)");
   { const html = T("../qc.html"), UA5 = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 QC-Client-Android/5", shell = {}, bad = [];
-    const cx = await b.newContext({ userAgent: UA5 });
+    const cx = await b.newContext({ userAgent: UA5, locale: "de-DE" });
     const open = async (org, q) => { const p = await cx.newPage(); await p.addInitScript(() => { window.WebSocket = class { constructor() { setTimeout(() => this.onclose && this.onclose({ code: 1006, reason: "", wasClean: false }), 30); } close() {} send() {} }; });
       await p.route(org + "/**", async r => { const u = new URL(r.request().url()), h = await r.request().allHeaders();
         if (u.pathname.endsWith("/qc.html")) return r.fulfill({ status: 200, contentType: "text/html", body: html });
@@ -1266,7 +1273,89 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   pg = await start(b, "Gast");
   ok("Gast sieht Gruppe-1-Einträge nicht", await pg.locator("#grid .mcard", { hasText: "Garten" }).count() === 0);
   ok("Unterseite Extras sichtbar", await pg.locator("#grid .mcard", { hasText: "Extras" }).count() === 1);
-  await pg.close(); await b.close();
+  await pg.close();
+  console.log("Englische Beschriftung, umschaltbar (v0.9.87)");
+  { // Gerät mit englischer Sprache: Anmeldung englisch, Schalter unten rechts, Wahl wird gemerkt
+    const pe = await b.newPage({ viewport: { width: 420, height: 900 }, locale: "en-GB" });
+    await pe.route("https://hs.test/**", r => r.request().url().split("?")[0].endsWith("/qc.html") ? r.fulfill({ status: 200, contentType: "text/html", body: T("../qc.html") }) : r.abort());
+    await pe.goto("https://hs.test/qc.html");
+    const le = () => pe.evaluate(() => [document.documentElement.lang, document.querySelector("#login h1").textContent, document.querySelector('label[for="lpass"]').textContent,
+      document.querySelector('[data-clr="lhost"]').getAttribute("aria-label"), document.getElementById("llang").textContent, localStorage.getItem("hsc.lang")].join("|"));
+    const e1 = await le(); ok("Gerätesprache Englisch: Anmeldung englisch (Texte und aria-label), nichts gemerkt", e1 === "en|Welcome|Password|Clear HomeServer|Deutsch|", e1);
+    if (process.env.QC_SHOT) await pe.screenshot({ path: process.env.QC_SHOT + "/englisch-anmeldung.png" });
+    await pe.click("#llang"); const e2 = await le(); ok("Schalter auf der Anmeldung: zurück auf Deutsch, Wahl gemerkt", e2 === 'de|Willkommen|Passwort|HomeServer leeren|English|"de"', e2);
+    await pe.reload(); const e3 = await le(); ok("gemerkte Sprache geht vor der Gerätesprache", e3.startsWith("de|Willkommen|"), e3); await pe.close(); }
+  { const pl = await start(b, "Demo");                              // Gerätesprache Deutsch: bleibt deutsch, bis im Blatt „System“ umgeschaltet wird
+    const nav = () => pl.evaluate(() => [document.documentElement.lang, document.querySelector('#nav button[data-v="fav"]').firstChild.data, document.querySelector('#nav button[data-v="r:13"]').firstChild.data,
+      [...document.querySelectorAll("#sysbody label")].map(l => l.firstChild.textContent.trim()).slice(0, 2).join("/"), document.getElementById("menubtn").title].join("|"));
+    const d1 = await nav(); ok("Gerätesprache Deutsch: Oberfläche deutsch", d1 === "de|Favoriten|Küche|Startseite/Ansicht|Seitenleiste ein-/ausblenden", d1);
+    await sel(pl, "#langsel", "en"); await pl.waitForTimeout(100);
+    const d2 = await nav(); ok("System → Sprache: Englisch ohne Neuladen; Raumnamen aus dem Projekt bleiben", d2 === "en|Favourites|Küche|Start page/View|Show/hide sidebar", d2);
+    await pl.click('#nav button[data-v="r:13"]'); await pl.waitForTimeout(200);
+    const nm = await pl.evaluate(() => [...document.querySelectorAll("#grid .card .name")].map(e => e.textContent).join("|"));
+    await sel(pl, "#langsel", "de"); await pl.waitForTimeout(100);
+    const nd = await pl.evaluate(() => [...document.querySelectorAll("#grid .card .name")].map(e => e.textContent).join("|"));
+    ok("Namen der Funktionen sind in beiden Sprachen gleich", nm.length > 0 && nm === nd, nm + " ≠ " + nd);
+    const d3 = await nav(); ok("zurück auf Deutsch: alle Texte wieder wie vorher", d3 === d1, d3);
+    await sel(pl, "#langsel", "en"); await openSys(pl); await pl.waitForTimeout(100); if (process.env.QC_SHOT) await pl.screenshot({ path: process.env.QC_SHOT + "/englisch-system.png" });
+    await pl.evaluate(() => document.getElementById("sysdlg").close());
+    const tr = await pl.evaluate(() => ["Zeilen am Handy: zweizeilig", "Quer am Handy: 1 Fenster, volle Breite", "3 von 5 Meldungen · Stand 09:57 · aktualisiert alle 30 s", "Vorlage 1-106 fehlt", "Temperatur: 20,0 °C",
+      "Kamera verlangt eine Anmeldung (Basic). Die Zugangsdaten aus dem Experten kann nur der Windows-QuadClient verwenden – ein Browser darf sich bei einem Kamerabild nicht selbst anmelden. Der eingetragene Kamera-Proxy ist nicht erreichbar (HTTP 401).",
+      "Wohnzimmer Decke", "Verbindung unterbrochen – neuer Versuch in 3 s"].map(L));
+    ok("zusammengesetzte Texte: Name und Wert, Zähler, mehrere Sätze; Unbekanntes bleibt", tr[0] === "Rows on phone: two lines" && tr[1] === "Landscape on phone: 1 pane, full width"
+      && tr[2] === "3 of 5 messages · as of 09:57 · refreshes every 30 s" && tr[3] === "Template 1-106 missing" && tr[4] === "Temperature: 20,0 °C" && tr[5].startsWith("The camera requires a login (Basic). Only the Windows QuadClient")
+      && tr[5].endsWith("The configured camera proxy is not reachable (HTTP 401).") && tr[6] === "Wohnzimmer Decke" && tr[7] === "Connection lost – retrying in 3 s", JSON.stringify(tr));
+    await sel(pl, "#uisel", "classic"); await pl.waitForTimeout(500);
+    const c1 = await pl.evaluate(() => [...document.querySelectorAll("#cl-nav button")].slice(0, 3).map(x => x.textContent).join("/") + "|" + document.querySelector('#cl-sys [data-sysa="lang"]').textContent
+      + "|" + document.querySelector('#cl-sys [data-sysa="land"]').textContent + "|" + document.querySelector('#cl-sys [data-sysa="logout"]').textContent);
+    ok("Klassisch englisch: Leiste und System-Menü, Sprachschalter im Menü", c1 === "Menu/Plugins/Favourites|Language: English|Landscape on phone: 2 panes|Sign out", c1);
+    await pl.click('#cl-nav [data-sys="1"]'); await pl.waitForTimeout(150); if (process.env.QC_SHOT) await pl.screenshot({ path: process.env.QC_SHOT + "/englisch-klassisch.png" });
+    await pl.click('#cl-sys [data-sysa="lang"]'); await pl.waitForTimeout(200);
+    const c2 = await pl.evaluate(() => [...document.querySelectorAll("#cl-nav button")].slice(0, 3).map(x => x.textContent).join("/") + "|" + document.querySelector('#cl-sys [data-sysa="lang"]').textContent
+      + "|" + document.querySelector('#cl-sys [data-sysa="land"]').textContent + "|" + localStorage.getItem("hsc.lang"));
+    ok("Klassisch: Tipp auf „Language“ schaltet zurück auf Deutsch und merkt es", c2 === 'Menü/Plugins/Favoriten|Sprache: Deutsch|Quer am Handy: 2 Fenster|"de"', c2);
+    await pl.close(); }
+  console.log("Demo ohne HomeServer (v0.9.88)");
+  { // Kein HomeServer, kein Netz: alles außer qc.html wird abgewiesen und gezählt; ein echter WebSocket darf nicht entstehen
+    const pd = await b.newPage({ viewport: { width: 1200, height: 900 } }), net = [], errs = []; pd.on("pageerror", e => errs.push(e.message)); pd.on("dialog", d => d.accept());
+    await pd.addInitScript(() => { window.WSN = 0; window.WebSocket = class { constructor() { window.WSN++; } close() {} }; });
+    await pd.route("**/*", r => { const u = r.request().url(); if (u.split("?")[0].endsWith("/qc.html")) return r.fulfill({ status: 200, contentType: "text/html", body: T("../qc.html") }); net.push(u); r.abort(); });
+    await pd.goto("https://hs.test/qc.html");
+    ok("Anmeldeseite: Knopf „Demo ansehen“, Hinweis „Demo“ noch nicht zu sehen", (await pd.textContent("#ldemo")) === "Demo ansehen" && await pd.isVisible("#ldemo") && !(await pd.isVisible("#demobadge")));
+    await pd.click("#ldemo"); await pd.waitForTimeout(1500);
+    const d1 = await pd.evaluate(() => [!document.getElementById("app").classList.contains("hidden"), document.querySelector("#nav .brand b").textContent, document.querySelectorAll("#grid .mcard").length,
+      document.getElementById("demobadge").textContent, document.getElementById("logout").textContent, WSN].join("|"));
+    ok("Demo startet ohne Zugangsdaten: Menü der erfundenen Visu, als Demo gekennzeichnet", d1 === "true|Demo|17|Demo · Werte simuliert ✕|Demo beenden|0" && await pd.isVisible("#demobadge"), d1);
+    ok("kein Abruf ins Netz, kein Fehler", net.length === 0 && errs.length === 0, JSON.stringify([net, errs]));
+    if (process.env.QC_SHOT) await pd.screenshot({ path: process.env.QC_SHOT + "/demo-menue.png" });
+    await pd.click('#nav button[data-v="r:12"]'); await pd.waitForTimeout(300);
+    const l0 = await card(pd, "Deckenlicht").textContent(); await pd.evaluate(() => send("110", 0)); await pd.waitForTimeout(500);
+    const l1 = await card(pd, "Deckenlicht").textContent(), rm = await pd.evaluate(() => V.get("111"));
+    ok("Bedienung: der gespielte HomeServer meldet den neuen Zustand zurück (Deckenlicht aus)", /EIN/.test(l0) && /AUS/.test(l1) && rm === "0", l0 + " → " + l1 + " / " + rm);
+    await pd.evaluate(() => send("113", 1)); await pd.waitForTimeout(500);
+    ok("Rollladen ab: Stellung 100 %", /100\s*%/.test(await card(pd, "Rollladen").textContent()), await card(pd, "Rollladen").textContent());
+    await pd.evaluate(() => openPlugin("Zähler", "900")); await pd.waitForTimeout(700);
+    ok("Plugin Wertanzeige mit Demo-Werten", (await pd.textContent("#pbody")).includes("8.450"), (await pd.textContent("#pbody")).slice(0, 120));
+    await pd.evaluate(() => openPlugin("Klima", "905")); await pd.waitForTimeout(900);
+    ok("Diagramm aus erfundenen Archivdaten", await pd.evaluate(() => document.querySelectorAll("#pbody svg path, #pbody svg polyline").length > 0 && !/nicht geladen|HTTP 4/.test(document.getElementById("log").textContent)));
+    await pd.evaluate(() => openPlugin("Meldungen", "904")); await pd.waitForTimeout(700);
+    ok("Meldungsarchiv mit erfundenen Meldungen", (await pd.textContent("#pbody")).includes("Filter bald wechseln"));
+    const v0 = await pd.evaluate(() => V.get("9801")); await pd.waitForTimeout(5300); const v1 = await pd.evaluate(() => V.get("9801"));
+    ok("Werte bewegen sich (Energiefluss)", v0 !== v1 && Math.abs(+v1 - 4200) <= 500, v0 + " → " + v1);
+    await sel(pd, "#uisel", "classic"); await pd.waitForTimeout(800);
+    const c1 = await pd.evaluate(() => [document.getElementById("classic") && !document.getElementById("classic").classList.contains("hidden"), /fehlt/.test(document.getElementById("cl-left").textContent),
+      document.querySelector('#cl-sys [data-sysa="logout"]').textContent, Object.keys(localStorage).length].join("|"));
+    ok("Klassisch in der Demo: Zeilen ohne „Vorlage fehlt“, „Demo beenden“ im System-Menü; nichts auf dem Gerät gespeichert", c1 === "true|false|Demo beenden|0", c1);
+    if (process.env.QC_SHOT) await pd.screenshot({ path: process.env.QC_SHOT + "/demo-klassisch.png" });
+    await pd.click("#demobadge"); await pd.waitForTimeout(700);
+    ok("Demo beenden (Hinweis antippen): zurück zur Anmeldung, Demo-Hinweis weg", await pd.isVisible("#login") && !(await pd.isVisible("#app")) && !(await pd.isVisible("#demobadge")));
+    await pd.goto("https://hs.test/qc.html?demo=1"); await pd.waitForTimeout(1500);
+    ok("Adresse mit ?demo=1 startet die Demo direkt", await pd.isVisible("#app") && (await pd.textContent("#title")) === "Menü" && await pd.isVisible("#demobadge"));
+    await pd.evaluate(() => document.getElementById("logout").click()); await pd.waitForTimeout(700);
+    ok("„Demo beenden“ im Blatt System: Seite neu geladen ohne ?demo, Anmeldung", await pd.isVisible("#login") && !pd.url().includes("demo"), pd.url());
+    ok("auch danach: kein Abruf ins Netz, kein echter WebSocket", net.length === 0 && await pd.evaluate(() => WSN) === 0 && errs.length === 0, JSON.stringify([net, errs]));
+    await pd.close(); }
+  await b.close();
   console.log(fails ? `\n${fails} Test(s) fehlgeschlagen` : "\nAlle Tests bestanden");
   process.exit(fails ? 1 : 0);
 })();

@@ -3,6 +3,20 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.88 – Demo ohne HomeServer
+- **Neu:** Auf der Anmeldeseite gibt es den Knopf **„Demo ansehen“** (englisch „View demo“). Er zeigt eine eingebaute, frei erfundene Visu – ohne HomeServer, ohne Zugangsdaten, ohne Netz. Dieselbe Demo startet auch über die Adresse mit `?demo=1` (für die Android-Hülle, bevor ein HomeServer eingerichtet ist).
+- **Was die Demo zeigt:** Menü, Räume mit Licht, Dimmer, Rollladen, Heizung und Szenen, dazu die Plugins Wertanzeige, Diagramm, Balkendiagramme, Meldungsarchiv, Musik, Ressourcen, Energiefluss und Meldeanlage – in „Modern“ und „Klassisch“. Bedienung wird wie vom HomeServer zurückgemeldet, einige Werte bewegen sich. Nicht enthalten: Kameras, eingebettete Webseiten, Add-ins.
+- **Kennzeichnung und Rückweg:** Oben steht „Demo · Werte simuliert ✕“; ein Tipp darauf oder „Demo beenden“ im Blatt „System“ bzw. im System-Menü führt zurück zur Anmeldung. In der Demo wird nichts auf dem Gerät gespeichert und nichts gesendet.
+- Die Demo-Visu ist selbst erfunden (wie `test/demo_*`), sie enthält keine Dateien oder Auszüge von Gira; die Zeilen in „Klassisch“ stammen aus eigenen Minimal-Vorlagen und sehen deshalb schlichter aus als an einem echten HomeServer.
+- **Geprüft:** im Browser ohne jedes Netz (14 neue Prüfungen: Start über Knopf und Adresse, kein Abruf und kein WebSocket, Bedienung mit Rückmeldung, Plugins, Klassisch, Beenden). In der Android-App und am Handy nicht ausprobiert.
+
+## 0.9.87 – Englische Beschriftung, umschaltbar
+- **Neu:** Die Oberfläche gibt es auf Deutsch und Englisch. Umschalten ohne Neuladen: in „Modern“ im Blatt „System“ („Sprache · Language“), in „Klassisch“ im System-Menü („Sprache: Deutsch“ / „Language: English“), auf der Anmeldeseite unten rechts. Die Wahl wird je Gerät gemerkt.
+- **Voreinstellung:** Ohne eigene Wahl richtet sich die Sprache nach dem Gerät – Gerätesprache Deutsch → Deutsch, jede andere → Englisch.
+- **Was übersetzt wird:** die eigenen Texte des Clients (Anmeldung, Menüs, Dialoge, Meldungen, Plugins, Zeitschaltuhr, Meldeanlage, Kamera, Wetter). Datum, Uhrzeit und Wochentage folgen der Sprache.
+- **Was deutsch bleibt:** alles, was der HomeServer liefert – Namen von Räumen, Funktionen, Plugins und Kameras sowie die Texte der Vorlagen (z. B. Zustandstexte in „Klassisch“). Lautet ein solcher Text genau wie ein Text des Clients (z. B. „Aus“), erscheint er in Englisch mit übersetzt; Namen von Funktionen, Räumen und Kameras sind davon ausgenommen. Ebenfalls deutsch: Protokoll und Diagnose (für Rückfragen), Zahlen mit Dezimalkomma, die Willkommen-Seite der Android-Hülle.
+- **Geprüft:** am nachgebauten HomeServer im Browser (10 neue Prüfungen: Gerätesprache, Umschalten in beiden Ansichten und auf der Anmeldung, zusammengesetzte Texte, Namen aus dem Projekt bleiben). Die Texte sind von der KI übersetzt und nicht von einem Muttersprachler gegengelesen; nicht jeder Dialog wurde in Englisch angesehen. Am echten HomeServer und am Handy nicht ausprobiert.
+
 ## 0.9.86 – Anmeldung: Port des HomeServers wird übernommen
 - **Korrigiert:** Läuft der HomeServer nicht auf Port 443 (z. B. `https://<HS>:8443/…`), stand im Feld „HomeServer“ der Anmeldung nur der Name ohne Port; die Anmeldung ging dann an Port 443 und schlug fehl. Jetzt wird die Adresse der Seite samt Port vorbelegt, auch für den Zertifikats-Link. Eine gemerkte oder selbst eingetragene Adresse bleibt unverändert.
 - **Korrigiert:** Kamera-Adressen auf dem HomeServer gelten auch dann als „eigener HomeServer“, wenn er mit Port eingetragen ist.
