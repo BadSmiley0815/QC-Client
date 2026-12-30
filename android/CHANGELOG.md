@@ -3,6 +3,12 @@
 Stand der Hülle (`-a<Nr>` hinter der Version von `qc.html`), neueste oben.
 Änderungen am QC-Client selbst stehen in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+## Entwurf für den Store-Eintrag (Hülle unverändert)
+- Neuer Ordner [`store/`](store/): Texte für Google Play (`store-eintrag.md`), Datenschutzerklärung (`datenschutz.md`) und Grafiken (Symbol 512 × 512, Vorstellungsgrafik 1.024 × 500, 8 Handy- und je 4 Tablet-Screenshots für 7 und 10 Zoll).
+- Kurzbeschreibung und Beschreibung sagen ausdrücklich, dass die App noch in Entwicklung ist.
+- Die Screenshots zeigen v0.9.85-a10 im Emulator (Android 16) mit der erfundenen Demo-Visu aus `test/`, nicht an echten Geräten aufgenommen.
+- Texte und Datenschutzerklärung sind nicht rechtlich geprüft. In die Play Console eingetragen ist davon noch nichts.
+
 ## a10 – Vorbereitung für den Play Store
 - Die App heißt am Gerät jetzt „QC.HTML“ statt „QC-Client“. Paketname und Signatur bleiben, sie lässt sich also über die vorhandene App installieren.
 - Ziel-API-Level 36 (Android 16) statt 34: Das verlangt Google Play seit dem 31.08.2026 für neue Apps. Ab dieser Stufe zeichnet Android die App bis unter Statusleiste, Navigationsleiste und Kamera-Aussparung; die Hülle hält diese Ränder und die Bildschirmtastatur jetzt selbst frei. Die Zurück-Geste kommt über den neuen Weg (`OnBackInvokedCallback`), weil Android `onBackPressed` ab dieser Stufe nicht mehr von sich aus aufruft.
