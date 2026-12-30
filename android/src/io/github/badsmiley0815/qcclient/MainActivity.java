@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
     static final String K_ADDR = "addr", K_PIN = "pin.", K_RA_ID = "ra.id", K_RA_KEY = "ra.key";
     static final int BG = 0xFF141716, INK = 0xFFE9ECE9, MUTED = 0xFF9AA29D, ACC = 0xFF8AB800, ACC_INK = 0xFF131A00, ERR = 0xFFFF6B5B;
     static final int PROBE = 1, APP = 2;
+    static final String DEMO_HOST = "demo.invalid";   // wird nie aufgelöst: Die Hülle liefert die Seite, die Demo beantwortet ihre Abrufe selbst
 
     SharedPreferences prefs;
     WebView web;
@@ -105,6 +106,7 @@ public class MainActivity extends Activity {
     volatile String startUrl;
     volatile boolean bundled;    // true: Seite aus der App, false: Seite vom HomeServer
     volatile boolean remote;     // true: über den Gira S1 (httpaccess.net)
+    volatile boolean demo;       // a11: Demo ohne HomeServer (qc.html?demo=1 unter der erfundenen Herkunft DEMO_HOST)
     String pagePath;             // Pfad (und Abfrage) der Seite
     int port;                    // Port des HomeServers, -1 = Vorgabe (443)
     int startNo;                 // zählt die Starts: verspätete Antworten der Erreichbarkeitsprüfung verwerfen
@@ -282,7 +284,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setSupportMultipleWindows(false);           // target=_blank läuft über shouldOverrideUrlLoading
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android/10");   // 9: QCShell.openPage, qcFrameBlocked · 3: Seite „Fernzugriff“, 4: Diagnose QCShell.wsProbe, 5: gemeinsamer Speicher /qc-app/store, 8: beide Wege in einer Seite (qcNet)
+        s.setUserAgentString(s.getUserAgentString() + " QC-Client-Android/11");   // 9: QCShell.openPage, qcFrameBlocked · 3: Seite „Fernzugriff“, 4: Diagnose QCShell.wsProbe, 5: gemeinsamer Speicher /qc-app/store, 8: beide Wege in einer Seite (qcNet)
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web.addJavascriptInterface(new Bridge(), "QCShell");
         web.setWebViewClient(new Client());
@@ -310,7 +312,7 @@ public class MainActivity extends Activity {
         String h = u.getHost(), au = u.getEncodedAuthority();
         if (h == null || h.isEmpty() || au == null || au.contains("@")) return false;
         String path = u.getEncodedPath();
-        host = h; lanHost = h; authority = au; port = u.getPort(); remote = false;
+        host = h; lanHost = h; authority = au; port = u.getPort(); remote = false; demo = false;
         bundled = path == null || path.isEmpty() || path.equals("/");
         pagePath = bundled ? APP_PATH : path + (u.getEncodedQuery() != null ? "?" + u.getEncodedQuery() : "");
         startUrl = "https://" + au + pagePath;
@@ -340,10 +342,29 @@ public class MainActivity extends Activity {
                 askRemote(true);
             })
             .setNegativeButton("Abbrechen", (d, w) -> {
-                if (prefs.getString(K_ADDR, null) == null) finish();
+                if (prefs.getString(K_ADDR, null) == null && !demo) finish();   // in der Demo bleibt die Demo offen
             })
+            .setNeutralButton("Demo ansehen", (d, w) -> startDemo())
             .show();
     }
+
+    /* a11: Demo ohne HomeServer. qc.html (ab 0.9.88) zeigt mit ?demo=1 eine erfundene Visualisierung und ruft dabei nichts
+       im Netz ab; die Hülle liefert nur die Seite aus. Gespeichert wird nichts, die eingerichtete Adresse bleibt. */
+    void startDemo() {
+        ++startNo;
+        demo = true; remote = false; dual = false; bundled = true; lanHost = null; port = -1;
+        host = DEMO_HOST; authority = DEMO_HOST; pagePath = APP_PATH;
+        startUrl = "https://" + DEMO_HOST + APP_PATH + "?demo=1";
+        showOverlay("Lade die Demo …", false, false);
+        probeError = null; sslDenied = false; phase = APP;
+        web.loadUrl(startUrl);
+    }
+
+    /* „Demo beenden“ in qc.html lädt die Seite ohne ?demo=1: zurück zur Einrichtung bzw. zum eingerichteten HomeServer. */
+    boolean demoExit(Uri u) {
+        return demo && sameHost(u) && APP_PATH.equals(u.getPath()) && !"1".equals(u.getQueryParameter("demo"));
+    }
+    void endDemo() { if (!demo) return; demo = false; web.clearHistory(); start(); }
 
     /* ---------------- Fernzugriff über den Gira S1 ---------------- */
     TextView label(LinearLayout box, String text, float size, int color, int top) {
@@ -634,6 +655,10 @@ public class MainActivity extends Activity {
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
             String au = authority;
+            if (r.isForMainFrame() && demoExit(u)) {             // falls shouldOverrideUrlLoading nicht gefragt wurde
+                runOnUiThread(new Runnable() { public void run() { endDemo(); } });
+                return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
+            }
             if (STORE_PATH.equals(u.getPath()) && sameHost(u)) return storeRequest(r);
             if (r.isForMainFrame() && OLD_PATH.equals(u.getPath()) && sameHost(u)) {
                 runOnUiThread(new Runnable() { public void run() { if (dual) { forceOld = true; dual = false; startRemote(); } } });
@@ -655,6 +680,7 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             if (!r.isForMainFrame()) return false;              // eingebettete Seiten bleiben eingebettet
             Uri u = r.getUrl();
+            if (demoExit(u)) { endDemo(); return true; }
             if (sameHost(u) && OLD_PATH.equals(u.getPath())) { if (dual) { forceOld = true; dual = false; startRemote(); } return true; }   // qc.html: beide Wege in einer Seite gehen nicht
             if (sameHost(u) && RA_PATH.equals(u.getPath())) { askRemote(false); return true; }   // Knopf „Fernzugriff über Gira S1 …“ in qc.html
             if (sameHost(u)) return false;

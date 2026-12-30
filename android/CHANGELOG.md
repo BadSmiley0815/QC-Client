@@ -3,6 +3,14 @@
 Stand der Hülle (`-a<Nr>` hinter der Version von `qc.html`), neueste oben.
 Änderungen am QC-Client selbst stehen in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+## a11 – Demo ohne HomeServer
+- Die Einrichtung (Schritt 1, Adresse des HomeServers) hat einen dritten Knopf „Demo ansehen“. Er öffnet die in `qc.html` ab v0.9.88 eingebaute Demo mit einer erfundenen Visualisierung und simulierten Werten – ohne HomeServer, ohne Netz und ohne Zugangsdaten. Gedacht für alle, die die App erst ansehen wollen, und für die Prüfer von Google Play.
+- Die Hülle liefert dafür nur die Seite aus (`https://demo.invalid/qc-app/qc.html?demo=1`; die Adresse wird nie aufgelöst). Gespeichert wird nichts, eine eingerichtete Adresse bleibt erhalten.
+- „Demo beenden“ in der Demo führt zurück: zur Einrichtung, oder zum eingerichteten HomeServer, wenn es einen gibt.
+- Geprüft im Emulator (Android 16) mit abgeschaltetem WLAN und Mobilfunk: Demo startet, ein Raum öffnet sich, Beenden führt zur Einrichtung zurück. Nicht an einem echten Gerät geprüft.
+- Offen: Die Dialoge der Hülle sind nur deutsch; `qc.html` zeigt die Demo auf englisch eingestellten Geräten englisch.
+- Neu: [`TESTEN.md`](TESTEN.md), die Anleitung für Tester (Entwurf; die Testergruppe und der geschlossene Test bei Google Play sind noch nicht eingerichtet).
+
 ## Entwurf für den Store-Eintrag (Hülle unverändert)
 - Neuer Ordner [`store/`](store/): Texte für Google Play (`store-eintrag.md`), Datenschutzerklärung (`datenschutz.md`) und Grafiken (Symbol 512 × 512, Vorstellungsgrafik 1.024 × 500, 8 Handy- und je 4 Tablet-Screenshots für 7 und 10 Zoll).
 - Kurzbeschreibung und Beschreibung sagen ausdrücklich, dass die App noch in Entwicklung ist.
