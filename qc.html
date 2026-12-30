@@ -122,8 +122,8 @@ html:not(.cl-gira) .cl-vt .row{border-bottom-color:#ffffff14}html:not(.cl-gira) 
 .cl-qmsg{display:flex;flex-direction:column;gap:6px;padding:14px;color:#bbb;font-size:15px}.cl-ptyp{font-size:12px;color:#8a8a8a}
 #cl-nav{position:absolute;left:0;top:726px;width:1366px;height:42px;display:flex;background:#000}
 #cl-nav button{flex:1;font-size:17px;color:#fff;border-left:1px solid #222}#cl-nav button.act{background:#1e1e1e}#cl-nav button:disabled{color:#555}
-#cl-sys{position:absolute;right:0;bottom:44px;width:228px;background:#1e1e1e;border:1px solid #333;display:flex;flex-direction:column}
-#cl-sys button{padding:12px 14px;text-align:left;font-size:16px;border-bottom:1px solid #333}
+#cl-sys{position:absolute;right:0;bottom:44px;width:228px;background:#1e1e1e;border:1px solid #333;display:flex;flex-direction:column;max-height:calc(100% - 46px);overflow-y:auto;box-sizing:border-box}#cl-sys>*{flex:none}   /* v0.9.89: nie höher als die Bühne – sonst lief der oberste Eintrag oben aus dem Bild */
+#cl-sys button{padding:10px 14px;text-align:left;font-size:16px;border-bottom:1px solid #333}
 #cl-ver{padding:8px 14px;font-size:13px;color:#8a8a8a}
 #cl-log{position:absolute;left:686px;top:87px;width:680px;height:637px;background:#111;border:1px solid #333;display:flex;flex-direction:column}
 /* v0.9.36 – Klassisch auf dem Handy (schmales Fenster): eine Spalte, 680 breit. Menü/Liste und die beiden Plugin-Quadranten
@@ -668,7 +668,7 @@ if (location.protocol === "http:" && location.hostname && !/^(localhost|127\.)/.
      C→S 80||  → S→C 81|zeit|        Keepalive
    Dateien: https://<HS>/quad/client/client_project.xml?<sid>
    ============================================================ */
-const VERSION = "0.9.88";
+const VERSION = "0.9.89";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* v0.9.70 – Android-App (Hülle ab 5): „direkt im Netz“ und „über den Gira S1“ sind zwei Adressen, der Browser trennt deren

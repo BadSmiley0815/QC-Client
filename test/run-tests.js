@@ -7,7 +7,10 @@ const ROOT = path.join(__dirname, ".."), T = f => fs.readFileSync(path.join(__di
 const UHR = "2000000001";
 let addinMode = "ok", addinGets = [];
 let fails = 0, camPics = 0, proxyPics = [], publicHits = 0, s, picFetch = [], archFetch = [];
-const ok = (name, cond, info = "") => { console.log((cond ? "  ✓ " : "  ✗ ") + name + (cond ? "" : "  → " + info)); if (!cond) fails++; };
+// v0.9.89: Auf GitHub erscheinen gescheiterte Prüfungen und Abbrüche zusätzlich als Anmerkung am Lauf (ohne Anmeldung lesbar).
+const GH = !!process.env.GITHUB_ACTIONS, ghErr = t => { if (GH) console.log("::error title=Tests::" + String(t).replace(/%/g, "%25").replace(/\r?\n/g, "%0A").slice(0, 1500)); };
+process.on("unhandledRejection", e => { console.error(e); ghErr("Abbruch: " + (e && e.stack || e)); process.exit(1); });
+const ok = (name, cond, info = "") => { console.log((cond ? "  ✓ " : "  ✗ ") + name + (cond ? "" : "  → " + info)); if (!cond) { fails++; ghErr(name + " → " + info); } };
 
 // v0.9.66: Die Einstellungen liegen im System-Blatt – öffnen, wählen, schließen.
 const openSys = p => p.evaluate(() => { const d = document.getElementById("sysdlg"); if (!d.open) d.showModal(); });
@@ -1315,6 +1318,16 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
       + "|" + document.querySelector('#cl-sys [data-sysa="land"]').textContent + "|" + localStorage.getItem("hsc.lang"));
     ok("Klassisch: Tipp auf „Language“ schaltet zurück auf Deutsch und merkt es", c2 === 'Menü/Plugins/Favoriten|Sprache: Deutsch|Quer am Handy: 2 Fenster|"de"', c2);
     await pl.close(); }
+  console.log("Klassisch: System-Menü passt immer ins Bild (v0.9.89)");
+  { const pm = await start(b, "Demo"); await sel(pm, "#uisel", "classic"); await pm.waitForTimeout(600);
+    await pm.click('#cl-nav [data-sys]'); await pm.waitForTimeout(150);
+    await pm.addStyleTag({ content: "#cl-sys button{font-family:monospace!important;font-size:19px!important}" });   // breitere Schrift wie auf Geräten ohne Arial: mehr Zeilen brechen um
+    const g = await pm.evaluate(() => { const s = document.getElementById("cl-sys"), r = s.getBoundingClientRect(), t = document.getElementById("clstage").getBoundingClientRect();
+      return { in: r.top >= t.top - 1 && r.bottom <= t.bottom + 1, roll: s.scrollHeight > s.clientHeight + 1 }; });
+    ok("zu langes Menü bleibt innerhalb der Bühne und rollt", g.in && g.roll, JSON.stringify(g));
+    await pm.click('#cl-sys [data-sysa="modern"]', { timeout: 5000 }).catch(() => {}); await pm.waitForTimeout(200);
+    ok("oberster Eintrag „Ansicht: Modern“ bleibt antippbar", !(await pm.isVisible("#classic")) && await pm.isVisible("#app main"));
+    await pm.close(); }
   console.log("Demo ohne HomeServer (v0.9.88)");
   { // Kein HomeServer, kein Netz: alles außer qc.html wird abgewiesen und gezählt; ein echter WebSocket darf nicht entstehen
     const pd = await b.newPage({ viewport: { width: 1200, height: 900 } }), net = [], errs = []; pd.on("pageerror", e => errs.push(e.message)); pd.on("dialog", d => d.accept());

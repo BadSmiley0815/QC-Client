@@ -3,6 +3,11 @@
 Alle Versionen, neueste oben. Ausführlich mit Bildern: [changelog.html](changelog.html).
 Datum = Veröffentlichung auf GitHub; Versionen vor 0.5.5 entstanden vor dem Repo.
 
+## 0.9.89 – Klassisch: System-Menü läuft nicht mehr aus dem Bild
+- **Behoben:** Seit dem Sprach-Eintrag (0.9.87) war das System-Menü der Ansicht „Klassisch“ so lang, dass es bei breiterer Schrift oben aus dem Bild lief – der oberste Eintrag „Ansicht: Modern“ war dann nicht mehr erreichbar. Das Menü ist jetzt nie höher als die Bühne und rollt, wenn es nicht passt; die Einträge sind etwas flacher.
+- Aufgefallen ist es am Testlauf auf GitHub (Linux, andere Schrift) direkt nach dem Hochladen der 0.9.88; unter Windows passte das Menü gerade noch. Die Tests melden gescheiterte Prüfungen auf GitHub jetzt zusätzlich als Anmerkung am Lauf.
+- **Geprüft:** am nachgebauten HomeServer im Browser mit künstlich breiterer Schrift (2 neue Prüfungen). An einem echten Gerät nicht ausprobiert.
+
 ## 0.9.88 – Demo ohne HomeServer
 - **Neu:** Auf der Anmeldeseite gibt es den Knopf **„Demo ansehen“** (englisch „View demo“). Er zeigt eine eingebaute, frei erfundene Visu – ohne HomeServer, ohne Zugangsdaten, ohne Netz. Dieselbe Demo startet auch über die Adresse mit `?demo=1` (für die Android-Hülle, bevor ein HomeServer eingerichtet ist).
 - **Was die Demo zeigt:** Menü, Räume mit Licht, Dimmer, Rollladen, Heizung und Szenen, dazu die Plugins Wertanzeige, Diagramm, Balkendiagramme, Meldungsarchiv, Musik, Ressourcen, Energiefluss und Meldeanlage – in „Modern“ und „Klassisch“. Bedienung wird wie vom HomeServer zurückgemeldet, einige Werte bewegen sich. Nicht enthalten: Kameras, eingebettete Webseiten, Add-ins.
