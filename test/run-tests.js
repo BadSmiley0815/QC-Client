@@ -61,6 +61,7 @@ async function start(b, user, extra = [], ra = null) {
         setTimeout(() => { me.onmessage({ data: "93|SID|PROJ" });
           [...extra, `10|${uhr}|0|0|0`].forEach(l => me.onmessage({ data: l })); me.onmessage({ data: "95||" }); }, 20); }
       send(s) { SENT.push(s); const p = s.split("|"), me = this;      // HS bestätigt wie das Original
+        if (p[0] === "80" && !window.WS_MUTE) setTimeout(() => me.onmessage && me.onmessage({ data: "81|0|" }), 20);   // Lebenszeichen
         if (p[0] === "1") setTimeout(() => me.onmessage({ data: `1|${p[1]}|${p[2]}|0` }), 20);
         if (p[0] === "13" && p[2] === "2") setTimeout(() => me.onmessage({ data: `13|2|${p[1]}|1|${p[4]}` }), 20);
         if (p[0] === "12") setTimeout(() => me.onmessage({ data: `12|${p[1]}|${p[2]}|1|1` }), 20); }
@@ -81,7 +82,7 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   // v0.9.87: Alle Testseiten laufen mit deutscher Gerätesprache (die Voreinstellung der Sprache folgt sonst dem Test-Browser).
   // QC_I18N=<Datei>: zusätzlich alle Texte sammeln, die der Übersetzer sieht („+“ steht in der Tabelle, „-“ nicht).
   { const np = b.newPage.bind(b), seen = new Set();
-    b.newPage = async (o = {}) => { const p = await np({ locale: "de-DE", ...o });
+    b.newPage = async (o = {}) => { const p = await np({ locale: "de-DE", reducedMotion: "reduce", ...o });
       if (process.env.QC_I18N) { await p.addInitScript(() => { window.QC_I18N_PROBE = 1; }); p.on("console", m => { const t = m.text(); if (t.startsWith("I18N|")) seen.add(t.slice(5)); }); }
       return p; };
     if (process.env.QC_I18N) process.on("exit", () => fs.writeFileSync(process.env.QC_I18N, [...seen].sort().join("\n"))); }
@@ -362,7 +363,7 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     B("dn").click(); await new Promise(r => setTimeout(r, 900)); res.dn = Math.round(sc.scrollTop);
     sc.scrollTop = 0; await new Promise(r => setTimeout(r, 80)); res.back = CL.scr[cur]; return res; });
   ok("am Handy rollt die Liste frei: alle Zeilen im Rollbereich, beliebiger Stand (57 px) bleibt beim Neuzeichnen stehen (v0.9.76)", scr.has && scr.oy === "auto" && scr.long && scr.rows >= 5 && scr.same && scr.keep === 57, JSON.stringify(scr));
-  ok("Pfeile der Leiste rollen eine Zeile weiter und sind am Anfang bzw. Ende gesperrt", scr.up0 && !scr.dn0 && !scr.up1 && scr.dn === 137 && scr.back === 0, JSON.stringify(scr));
+  ok("Pfeile der Leiste rollen eine Zeile weiter und sind am Anfang bzw. Ende gesperrt", scr.up0 && !scr.dn0 && !scr.up1 && scr.dn === 169 && scr.back === 0, JSON.stringify(scr));
   // v0.9.75: Handy einzeilig – Name und Bedienung in einer Zeile, umschaltbar im System-Menü; v0.9.76: Mini-Uhr in der Ecke
   const usz = await pg.evaluate(() => { const u = document.querySelector("#cl-left .cl-uhr.p3"), sv = u.querySelector("svg").getBoundingClientRect(), k = (u.getBoundingClientRect().width / u.offsetWidth) || 1; return { sv: Math.round(sv.width / k), ref: u.closest(".cl-row").dataset.ref, on: u.classList.contains("on") }; });
   await pg.evaluate(() => { CL.top = {}; document.querySelector('#cl-sys [data-sysa="rows"]').click(); }); await pg.waitForTimeout(150);
@@ -463,7 +464,7 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     if (s2) s2.scrollTop = 0; return o; });
   ok("Handy: neuer Wert vom HomeServer lässt Rollbereich, Rollstand und Leiste stehen", kor.ko != null && kor.same && kor.had && Math.abs(kor.top - 57) <= 1 && kor.bar && kor.stray === 0, JSON.stringify(kor));
   await pg.waitForTimeout(100);
-  ok("zurück auf zweizeilig: Zeile wieder 80 hoch", await pg.evaluate(() => { const r = document.querySelector("#cl-left .cl-uhr.p3").closest(".cl-row"); return r.classList.contains("r2") && r.offsetHeight === 80 && /0/.test(localStorage.getItem("hsc.clrow1") || ""); }));
+  ok("zurück auf zweizeilig: Zeile wieder zweizeilig (seit v0.9.90 112 hoch)", await pg.evaluate(() => { const r = document.querySelector("#cl-left .cl-uhr.p3").closest(".cl-row"); return r.classList.contains("r2") && r.offsetHeight === 112 && /0/.test(localStorage.getItem("hsc.clrow1") || ""); }));
   await pg.waitForTimeout(400);
   await pg.setViewportSize({ width: 1200, height: 900 }); await pg.waitForTimeout(250); await pg.evaluate(() => clRender()); await pg.waitForTimeout(100);
   ok("Uhr aktiv ist auch in der dritten Spalte grün, nicht rot (v0.9.64)", await pg.evaluate(() => getComputedStyle(document.querySelector("#cl-left .cl-uhr.p3.on")).color === "rgb(143, 176, 0)"));
@@ -519,7 +520,7 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
   ok("kein „kann der Client noch nicht“", !(await pg.textContent("#clpop")).includes("noch nicht"));
   await pg.locator('#clpop .clp-b:has-text("OK")').click(); await pg.waitForTimeout(150);
   ok("OK schließt das Popup (action_up close)", !(await pg.isVisible("#clpop")));
-  await pg.click('#cl-nav [data-sys]'); await pg.click('#cl-sys [data-sysa="modern"]'); await pg.waitForTimeout(200);
+  await pg.click('#cl-nav [data-sys]'); await pg.waitForTimeout(150); await pg.selectOption("#uisel", "modern"); await pg.waitForTimeout(200);
   ok("zurück auf Modern", !(await pg.isVisible("#classic")) && await pg.isVisible("#app main"));
   ok("KO-Telegramm zeichnet nur den Anzeigeort neu, dessen Plugin das KO benutzt (v0.9.38)", await pg.evaluate(() => {
     let n = { a: 0, b: 0 }; PLUGIN_TYPES.__t = { html: d => "<i>" + (++n[d.k]) + "</i>" };
@@ -624,7 +625,7 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
     ok("99-2: Klassisch im Quadranten statt „kann der Client noch nicht“", await pk.locator("#cl-q1b img[data-cam]").count() >= 1 && !(await pk.textContent("#cl-q1b")).includes("noch nicht"), await pk.textContent("#cl-q1b"));
     await pk.click('#cl-nav [data-sys]'); await pk.waitForTimeout(150);
     const st0 = await pk.textContent('#cl-sys [data-sysa="camproxy"]');
-    await pk.click('#cl-sys [data-sysa="camproxy"]'); await pk.waitForTimeout(200);
+    await pk.click('#cpbtn'); await pk.waitForTimeout(200);
     const dlgOpen = await pk.evaluate(() => document.getElementById("cpdlg").open);
     await pk.fill("#cpurl", "https://hs.test/kamera/"); await pk.fill("#cpkey", "K1"); await pk.click('#cpform button[type="submit"], #cpform button:not([type])'); await pk.waitForTimeout(700);
     ok("Klassisch: System-Menü zeigt die Versionsnummer (v0.9.47)", await pk.evaluate(() => document.getElementById("cl-ver").textContent === "QC-Client v" + VERSION));
@@ -827,7 +828,20 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
       const ps = [...row.querySelectorAll(".cl-p")].map(e => e.getBoundingClientRect()).filter(q => q.width > 0);
       return { r2: row.classList.contains("r2"), h: row.offsetHeight, fs: parseFloat(getComputedStyle(nm).fontSize) * CL.s, below: ps.length > 0 && ps.every(q => q.top >= nb.top + 30 * CL.s && q.bottom <= rb.bottom + 1 && q.left >= -1 && q.right <= 401),
         n: ps.length, over: document.documentElement.scrollWidth - window.innerWidth, rows: document.querySelectorAll("#cl-left .cl-row[data-ref]").length, cap: Math.floor(CL.rows / 2) }; });
-    ok("Funktionszeile zweizeilig (80 hoch), Name mindestens 17 px groß", r.r2 && r.h === 80 && r.fs >= 17, JSON.stringify(r));
+    ok("Funktionszeile zweizeilig (seit v0.9.90 112 hoch), Name mindestens 17 px groß", r.r2 && r.h === 112 && r.fs >= 17, JSON.stringify(r));
+    { // v0.9.90: zweizeilig nutzt die ganze Breite, Werte und Tastentexte sind größer, kein schwarzer Rest unter der Leiste
+      const g = await ph.evaluate(() => { const rows = [...document.querySelectorAll("#cl-left .cl-row[data-ref]")], by = n => rows.find(e => e.querySelector(".cl-name").textContent === n), R = e => e.getBoundingClientRect();
+        const a = by("Deckenlicht"), p1 = R(a.querySelector('.cl-p[data-pos="1"]')), p2 = R(a.querySelector('.cl-p[data-pos="2"]')), t = a.querySelector(".cl-p .cl-t"), nav = R(document.getElementById("cl-nav"));
+        const h = by("Heizung"), hp = [...h.querySelectorAll(".cl-p")].map(R);
+        return { w2: a.classList.contains("w2"), l1: Math.round(p1.left / CL.s), r2: Math.round(p2.right / CL.s), pw: Math.round(p2.width / CL.s), fs: t ? Math.round(parseFloat(getComputedStyle(t).fontSize) * R(t).width / t.offsetWidth * 10) / 10 : 0,
+          f0: t ? parseFloat(getComputedStyle(t).fontSize) * CL.s : 0, cut: hp.every(q => q.bottom <= R(h).bottom + 1 && q.right <= window.innerWidth + 1), rest: Math.round(window.innerHeight - nav.bottom) }; });
+      ok("zweizeilig ohne drittes Feld: zwei Felder 1,75-fach über die Breite (8 … 400 von 453), Schrift der Felder entsprechend größer", g.w2 && g.l1 === 8 && g.r2 >= 398 && g.r2 <= 401 && g.pw === 193 && g.fs > g.f0 * 1.7 && g.cut, JSON.stringify(g));
+      ok("Leiste „Menü … System“ schließt unten mit dem Bildschirm ab (kein schwarzer Rest)", g.rest >= 0 && g.rest <= 1, JSON.stringify(g));
+      const e1 = await ph.evaluate(async () => { CL_ROWM = 1; clRender(); await new Promise(r => setTimeout(r, 80));
+        const ts = [...document.querySelectorAll("#cl-scr .cl-row.r1 .cl-p:not(.cl-open) > .cl-t")], fs = ts.map(t => parseFloat(t.style.fontSize));
+        const r = { n: ts.length, min: Math.min(...fs), max: Math.max(...fs), cut: ts.filter(t => t.scrollWidth > t.clientWidth + 1 && parseFloat(t.style.fontSize) > 12).length };
+        CL_ROWM = 0; clRender(); await new Promise(r => setTimeout(r, 80)); return r; });
+      ok("einzeilig: Werte und Tastentexte der Felder größer (bis 16 statt 12 px), nichts wird dadurch abgeschnitten", e1.n > 4 && e1.max === 16 && e1.min >= 12 && e1.cut === 0, JSON.stringify(e1)); }
     ok("Felder der Vorlage stehen in der zweiten Zeile und bleiben im Bild, kein waagrechter Überlauf", r.below && r.over <= 0, JSON.stringify(r));
     ok("alle Funktionszeilen der Seite liegen im Rollbereich (v0.9.76, vorher halb so viele je Seite)", r.rows >= 1 && r.cap >= 5 && await ph.evaluate(() => !!document.querySelector("#cl-scr .cl-row[data-ref]")), JSON.stringify(r));
     // v0.9.85: Handy quer – links Funktionen, rechts Plugins
@@ -1313,20 +1327,77 @@ const card = (pg, n) => pg.locator(".card", { hasText: n }).first();
       + "|" + document.querySelector('#cl-sys [data-sysa="land"]').textContent + "|" + document.querySelector('#cl-sys [data-sysa="logout"]').textContent);
     ok("Klassisch englisch: Leiste und System-Menü, Sprachschalter im Menü", c1 === "Menu/Plugins/Favourites|Language: English|Landscape on phone: 2 panes|Sign out", c1);
     await pl.click('#cl-nav [data-sys="1"]'); await pl.waitForTimeout(150); if (process.env.QC_SHOT) await pl.screenshot({ path: process.env.QC_SHOT + "/englisch-klassisch.png" });
-    await pl.click('#cl-sys [data-sysa="lang"]'); await pl.waitForTimeout(200);
+    await pl.evaluate(() => document.querySelector('#cl-sys [data-sysa="lang"]').click()); await pl.waitForTimeout(200);
     const c2 = await pl.evaluate(() => [...document.querySelectorAll("#cl-nav button")].slice(0, 3).map(x => x.textContent).join("/") + "|" + document.querySelector('#cl-sys [data-sysa="lang"]').textContent
       + "|" + document.querySelector('#cl-sys [data-sysa="land"]').textContent + "|" + localStorage.getItem("hsc.lang"));
     ok("Klassisch: Tipp auf „Language“ schaltet zurück auf Deutsch und merkt es", c2 === 'Menü/Plugins/Favoriten|Sprache: Deutsch|Quer am Handy: 2 Fenster|"de"', c2);
     await pl.close(); }
-  console.log("Klassisch: System-Menü passt immer ins Bild (v0.9.89)");
-  { const pm = await start(b, "Demo"); await sel(pm, "#uisel", "classic"); await pm.waitForTimeout(600);
+  console.log("Rückmeldung des ersten Testers (v0.9.91)");
+  { const pt = await start(b, "Demo"); await pt.waitForTimeout(300);
+    // Zählerfarbe in „Modern“
+    const cnt = await pt.evaluate(async () => { WSI.onmessage({ data: "1|902|5|0" }); await new Promise(r => setTimeout(r, 50));
+      const h = c => menuTile({ id: "x", t1: "Zähler", t2: "", ico: "", group: "0", cmds: [{ type: "3", room: "1" }], state: { type: "3", tag: "902", cc: c } });
+      return { rot: /class="cnt" style="background:#E43B3B;color:#fff"/.test(h("1")), gruen: /class="cnt">5</.test(h("2")), ohne: /class="cnt">5</.test(h(null)) }; });
+    ok("Modern: Zähler der Menükachel in der eingestellten Farbe (rot), grün und ohne Angabe wie bisher", cnt.rot && cnt.gruen && cnt.ohne, JSON.stringify(cnt));
+    // Zurück der Hülle
+    const bk = await pt.evaluate(async () => { const r = {}; go("m:0"); CL.hist = []; r.top = qcBack(); go("r:" + P_.floors[0].rooms[0].id); r.room = cur; r.b1 = qcBack(); r.cur1 = cur; r.b2 = qcBack();
+      document.getElementById("sysdlg").showModal(); r.dlg = qcBack(); r.open = document.getElementById("sysdlg").open; r.cur2 = cur; return r; });
+    ok("qcBack: im Hauptmenü false (App schließt), im Raum eine Ebene zurück, danach wieder false", bk.top === false && /^r:/.test(bk.room) && bk.b1 === true && bk.cur1 === "m:0" && bk.b2 === false, JSON.stringify(bk));
+    ok("qcBack: ein offener Dialog wird zuerst geschlossen, die Seite bleibt", bk.dlg === true && bk.open === false && bk.cur2 === "m:0", JSON.stringify(bk));
+    // Lebenszeichen nach der Rückkehr
+    const n0 = await pt.evaluate(() => { window.__n = WSN; SENT = []; resumeT = 0; qcResume(); return SENT.filter(x => x.startsWith("80|")).length; });
+    await pt.waitForTimeout(3400);
+    const n1 = await pt.evaluate(() => WSN - window.__n);
+    ok("Rückkehr aus dem Hintergrund: offener Socket bekommt ein Lebenszeichen; antwortet der HS, bleibt die Verbindung", n0 === 1 && n1 === 0, n0 + "/" + n1);
+    await pt.evaluate(() => { window.WS_MUTE = true; resumeT = 0; qcResume(); }); await pt.waitForTimeout(3600);
+    const n2 = await pt.evaluate(() => ({ n: WSN - window.__n, log: document.getElementById("log").textContent.includes("keine Antwort auf das Lebenszeichen") }));
+    ok("bleibt die Antwort 3 s aus, verbindet der Client still neu (statt auf das Betriebssystem zu warten)", n2.n === 1 && n2.log, JSON.stringify(n2));
+    await pt.evaluate(() => { window.WS_MUTE = false; });
+    // Anmeldung nach einem Abbruch nicht bestätigt: erst zügig wiederholen, nicht gleich 90 s mit „Passwort geändert?“
+    const sf = await pt.evaluate(() => { const r = [], T = () => document.getElementById("conn") ? document.getElementById("conn").textContent : document.body.innerText.match(/[^\n]*neuer Versuch in \d+ s/)?.[0] || "";
+      resumeT = 0; resumeQuick = true; noHello = 0; r.push(softFail()); r.push(T()); r.push(softFail()); r.push(T()); r.push(softFail()); clearTimeout(retryTimer); clearInterval(tickTimer); noHello = 0; return r; });
+    ok("nach einer gelungenen Anmeldung: zwei zügige Neuversuche (5 s, 15 s) mit neutralem Text, erst der dritte wartet lang", sf[0] === true && sf[2] === true && sf[4] === false && /Verbindung wird neu aufgebaut.*5 s/.test(sf[1]) && /Verbindung wird neu aufgebaut.*1[45] s/.test(sf[3]) && !/Passwort/.test(sf[1] + sf[3]), JSON.stringify(sf));
+    await pt.evaluate(() => connectNow()); await pt.waitForTimeout(400);
+    // zweite, längere Probe, bevor eine direkte Verbindung dem Fernzugriff weicht
+    const l2 = await pt.evaluate(async () => { const o = lanUp, c = []; lanUp = async ms => { c.push(ms || 1200); return c.length > 1; }; const a = await lanUp2(), n = c.slice(); c.length = 0; const keep = RA; RA = {}; const b2 = await lanUp2(); RA = keep; lanUp = o; return { a, n, b2, m: c.length }; });
+    ok("direkte Verbindung: verfehlt die 1,2-s-Probe, folgt eine zweite mit 2,5 s; über den Fernzugriff bleibt es bei einer", l2.a === true && l2.n.join() === "1200,2500" && l2.b2 === false && l2.m === 1, JSON.stringify(l2));
+    // Animation
+    await pt.emulateMedia({ reducedMotion: "no-preference" });
+    const an = await pt.evaluate(async () => { const g = document.getElementById("grid"), r = {}; go("m:0"); go("r:" + P_.floors[0].rooms[0].id); r.f = g.classList.contains("nv-f"); qcBack(); r.b = g.classList.contains("nv-b");
+      document.getElementById("sysdlg").showModal(); const s = document.getElementById("animsel"); r.sel = !!s; s.value = "0"; s.dispatchEvent(new Event("change")); document.getElementById("sysdlg").close();
+      g.classList.remove("nv-f", "nv-b"); go("r:" + P_.floors[0].rooms[0].id); r.off = !g.classList.contains("nv-f"); r.st = localStorage.getItem("hsc.anim"); r.lab = document.querySelector('#cl-sys [data-sysa="anim"]').textContent; return r; });
+    ok("Ebenenwechsel: hinein und zurück mit kurzem Übergang", an.f && an.b, JSON.stringify(an));
+    ok("System → „Animation beim Seitenwechsel: aus“ schaltet ihn ab und merkt es; Klassisch zeigt „Animation: aus“", an.sel && an.off && /0/.test(an.st || "") && an.lab === "Animation: aus", JSON.stringify(an));
+    await pt.emulateMedia({ reducedMotion: "reduce" });
+    const rm = await pt.evaluate(() => { animSet(true); const g = document.getElementById("grid"); g.classList.remove("nv-f", "nv-b"); go("m:0"); return !g.classList.contains("nv-b") && !g.classList.contains("nv-f"); });
+    ok("bei „Bewegung reduzieren“ im System entfällt der Übergang", rm);
+    await pt.close(); }
+  console.log("Seite „Einstellungen“ für beide Ansichten (v0.9.92, ersetzt das klassische System-Menü aus v0.9.89)");
+  { const pm = await start(b, "Demo"); await pm.waitForTimeout(300);
+    await pm.click("#sysbtn"); await pm.waitForTimeout(150);
+    const m = await pm.evaluate(() => { const d = document.getElementById("sysdlg"); return { open: d.open, t: d.querySelector(".sysh b").textContent, h: [...d.querySelectorAll(".sgh")].filter(e => e.getClientRects().length).map(e => e.textContent),
+      cl: [...d.querySelectorAll("[data-sysp]")].filter(e => e.getClientRects().length).length, out: d.querySelector("#logout").textContent }; });
+    ok("Modern: „System“ öffnet „Einstellungen“ mit den Abschnitten Darstellung, Verbindung und Daten, Diagnose; die Handy-Punkte von „Klassisch“ fehlen", m.open && m.t === "Einstellungen" && m.h.join("|") === "Darstellung|Verbindung und Daten|Diagnose" && m.cl === 0 && m.out === "Abmelden", JSON.stringify(m));
+    await pm.selectOption("#uisel", "classic"); await pm.waitForTimeout(600);
+    ok("„Ansicht: Klassisch“ schließt die Seite und schaltet um", await pm.isVisible("#classic") && !(await pm.evaluate(() => document.getElementById("sysdlg").open)));
     await pm.click('#cl-nav [data-sys]'); await pm.waitForTimeout(150);
-    await pm.addStyleTag({ content: "#cl-sys button{font-family:monospace!important;font-size:19px!important}" });   // breitere Schrift wie auf Geräten ohne Arial: mehr Zeilen brechen um
-    const g = await pm.evaluate(() => { const s = document.getElementById("cl-sys"), r = s.getBoundingClientRect(), t = document.getElementById("clstage").getBoundingClientRect();
-      return { in: r.top >= t.top - 1 && r.bottom <= t.bottom + 1, roll: s.scrollHeight > s.clientHeight + 1 }; });
-    ok("zu langes Menü bleibt innerhalb der Bühne und rollt", g.in && g.roll, JSON.stringify(g));
-    await pm.click('#cl-sys [data-sysa="modern"]', { timeout: 5000 }).catch(() => {}); await pm.waitForTimeout(200);
-    ok("oberster Eintrag „Ansicht: Modern“ bleibt antippbar", !(await pm.isVisible("#classic")) && await pm.isVisible("#app main"));
+    const c = await pm.evaluate(() => { const d = document.getElementById("sysdlg"); return { open: d.open, old: document.getElementById("cl-sys").classList.contains("hidden"), h: [...d.querySelectorAll(".sgh")].filter(e => e.getClientRects().length).map(e => e.textContent),
+      rows: [...d.querySelectorAll("[data-sysp]")].map(e => e.textContent), ui: document.getElementById("uisel").value }; });
+    ok("Klassisch: „System“ öffnet dieselbe Seite (kein Aufklappmenü mehr), zusätzlich mit „Klassisch am Handy“", c.open && c.old && c.h.join("|") === "Darstellung|Klassisch am Handy|Verbindung und Daten|Diagnose" && c.ui === "classic", JSON.stringify(c));
+    ok("dort stehen Zeilen, Rollen, lange Namen, Linien und Quer mit ihrem Stand", c.rows.length === 5 && /^Zeilen am Handyzweizeilig$/.test(c.rows[0]) && /^Rollen am Handyfrei$/.test(c.rows[1]) && /^Quer am Handy2 Fenster$/.test(c.rows[4]), JSON.stringify(c.rows));
+    await pm.click('#sysdlg [data-sysp="rows"]'); await pm.waitForTimeout(150);
+    const r = await pm.evaluate(() => ({ t: document.querySelector('#sysdlg [data-sysp="rows"]').textContent, v: CL_ROWM, st: localStorage.getItem("hsc.clrow1"), open: document.getElementById("sysdlg").open }));
+    ok("Tipp schaltet weiter (einzeilig), zeigt den neuen Stand und merkt ihn; die Seite bleibt offen", r.t === "Zeilen am Handyeinzeilig" && r.v === 1 && /1/.test(r.st || "") && r.open, JSON.stringify(r));
+    const bk = await pm.evaluate(() => ({ b: qcBack(), open: document.getElementById("sysdlg").open }));
+    ok("Zurück der App schließt die Seite", bk.b === true && bk.open === false, JSON.stringify(bk));
+    await pm.setViewportSize({ width: 400, height: 800 }); await pm.waitForTimeout(400); await pm.click('#cl-nav [data-sys]'); await pm.waitForTimeout(200);
+    const f = await pm.evaluate(() => { const d = document.getElementById("sysdlg"), q = d.getBoundingClientRect(); return { l: Math.round(q.left), t: Math.round(q.top), w: Math.round(q.width), h: Math.round(q.height), roll: d.scrollHeight > d.clientHeight + 1, over: document.documentElement.scrollWidth - window.innerWidth }; });
+    ok("am Handy füllt sie den Bildschirm und rollt", f.l === 0 && f.t === 0 && f.w === 400 && f.h === 800 && f.roll && f.over <= 0, JSON.stringify(f));
+    if (process.env.QC_SHOT) await pm.screenshot({ path: process.env.QC_SHOT + "/einstellungen-handy.png" });
+    await pm.evaluate(() => { document.getElementById("sysdlg").scrollTop = 99999; }); await pm.click("#logbtn"); await pm.waitForTimeout(150);
+    ok("Klassisch: „Protokoll anzeigen“ zeigt das Protokoll der klassischen Ansicht", await pm.evaluate(() => !document.getElementById("cl-log").classList.contains("hidden") && !document.getElementById("sysdlg").open));
+    await pm.evaluate(() => qcBack()); await pm.click('#cl-nav [data-sys]'); await pm.waitForTimeout(150); await pm.selectOption("#uisel", "modern"); await pm.waitForTimeout(300);
+    ok("zurück auf „Modern“ über dieselbe Seite", !(await pm.isVisible("#classic")) && await pm.isVisible("#app main"));
     await pm.close(); }
   console.log("Demo ohne HomeServer (v0.9.88)");
   { // Kein HomeServer, kein Netz: alles außer qc.html wird abgewiesen und gezählt; ein echter WebSocket darf nicht entstehen
