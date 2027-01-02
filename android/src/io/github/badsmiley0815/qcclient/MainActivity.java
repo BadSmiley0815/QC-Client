@@ -146,7 +146,10 @@ public class MainActivity extends Activity {
         if (ACTION_SETUP.equals(i.getAction())) askAddress();
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); if (resumed) recheck(); resumed = true; }
+    @Override protected void onResume() { super.onResume(); web.onResume();
+        // a12: Rueckkehr aus dem Hintergrund immer melden (auch ohne Fernzugriff); qc.html prueft dann die Verbindung und verbindet bei Bedarf sofort neu.
+        if (resumed) { web.evaluateJavascript("window.qcResume&&window.qcResume()", null); recheck(); }
+        resumed = true; }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
         ui.removeCallbacks(recheckLater);
@@ -157,8 +160,15 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (pageBox != null) { if (pageWeb.canGoBack()) pageWeb.goBack(); else closePage(); return; }
-        if (overlay.getVisibility() != View.VISIBLE && web.canGoBack()) web.goBack();
-        else moveTaskToBack(true);
+        if (overlay.getVisibility() == View.VISIBLE) { moveTaskToBack(true); return; }
+        /* a12: Erst die Seite fragen. window.qcBack() (in qc.html) geht einen Schritt zurueck und liefert true;
+           auf der obersten Ebene liefert es false, dann geht die App wie bisher in den Hintergrund.
+           Fehlt qcBack (aeltere qc.html), bleibt das Verhalten wie bisher. */
+        web.evaluateJavascript("(function(){try{return !!(window.qcBack&&window.qcBack())}catch(e){return false}})()",
+            new android.webkit.ValueCallback<String>() { @Override public void onReceiveValue(String v) {
+                if ("true".equals(v) || isFinishing()) return;
+                if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+            } });
     }
 
     /* ---------------- Oberfläche ---------------- */

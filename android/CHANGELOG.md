@@ -3,6 +3,13 @@
 Stand der Hülle (`-a<Nr>` hinter der Version von `qc.html`), neueste oben.
 Änderungen am QC-Client selbst stehen in [`../CHANGELOG.md`](../CHANGELOG.md).
 
+## a12 – Zurück-Geste fragt zuerst die Seite
+- Die Zurück-Geste (Wischen vom Rand) und die Zurück-Taste rufen jetzt zuerst `window.qcBack()` in `qc.html` auf. Liefert die Seite `true`, ist sie einen Schritt zurückgegangen; liefert sie `false` (oberste Ebene), geht die App wie bisher in den Hintergrund.
+- Anlass: Rückmeldung aus dem Test – in der Gebäudeansicht schloss die Zurück-Geste die App, statt eine Ebene zurückzugehen.
+- Wirkt mit `qc.html` ab v0.9.91, die `qcBack` anbietet. Mit älteren Fassungen bleibt das Verhalten unverändert.
+- Rückkehr aus dem Hintergrund: Die Hülle ruft jetzt immer `window.qcResume()` auf, auch ohne eingerichteten Fernzugriff. `qc.html` (ab v0.9.91) prüft dann die Verbindung und verbindet bei Bedarf sofort neu. Anlass: Nach einem kurzen Wechsel in eine andere App stand im Test „Anmeldung nicht bestätigt … neuer Versuch in 88 s“. Die Ursache dafür ist nicht belegt.
+- Geprüft im Emulator (Android 16, Gestensteuerung) mit `qc.html` v0.9.91 in der Demo: Aus Menü → Erdgeschoss → Wohnen führen Zurück-Taste und Wischgeste vom Rand je eine Ebene zurück; im Hauptmenü geht die App in den Hintergrund. Nach Rückkehr aus dem Hintergrund steht die Seite unverändert. Nicht geprüft: an einem echten Gerät, an einem echten HomeServer, in der Ansicht „Klassisch“ und ob `qcResume` den gemeldeten Fall behebt.
+
 ## a11 – Demo ohne HomeServer
 - Die Einrichtung (Schritt 1, Adresse des HomeServers) hat einen dritten Knopf „Demo ansehen“. Er öffnet die in `qc.html` ab v0.9.88 eingebaute Demo mit einer erfundenen Visualisierung und simulierten Werten – ohne HomeServer, ohne Netz und ohne Zugangsdaten. Gedacht für alle, die die App erst ansehen wollen, und für die Prüfer von Google Play.
 - Die Hülle liefert dafür nur die Seite aus (`https://demo.invalid/qc-app/qc.html?demo=1`; die Adresse wird nie aufgelöst). Gespeichert wird nichts, eine eingerichtete Adresse bleibt erhalten.
