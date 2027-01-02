@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
        nicht geht; bis zum Ende der App gilt wieder das alte Verfahren (Seite über den Fernzugriff laden). */
     boolean dual, forceOld;
     final Handler ui = new Handler(Looper.getMainLooper());
-    final Runnable recheckLater = new Runnable() { public void run() { recheck(); } };
+    final Runnable recheckLater = new Runnable() { public void run() { if (web != null && !isFinishing()) web.evaluateJavascript("window.qcResume&&window.qcResume()", null); recheck(); } };   // a12: Netzwechsel immer melden, auch ohne Fernzugriff
     ConnectivityManager.NetworkCallback netCb;
     volatile String host;        // nur der Name bzw. die IP
     volatile String authority;   // host[:port]
